@@ -1,0 +1,46 @@
+@model FeeManagerApplication.Staff.DTOs.DeactivateStaffDTO
+@{
+    ViewData["Title"] = "Deactivate Staff Member";
+}
+
+<div class="container" style="max-width:600px;">
+    <h2 class="mb-4"><i class="fas fa-user-times me-2 text-warning"></i>Deactivate Staff Member</h2>
+
+    <div class="alert alert-warning">
+        <i class="fas fa-exclamation-triangle me-2"></i>
+        You are about to deactivate <strong>@ViewBag.StaffName</strong>. They will no longer appear in active staff lists and their login account (if any) access will remain but they will be marked inactive.
+    </div>
+
+    <form asp-action="Deactivate" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" asp-for="StaffId" />
+
+        <div class="card">
+            <div class="card-body">
+                <div class="mb-3">
+                    <label asp-for="Reason" class="form-label">Reason for Deactivation <span class="text-danger">*</span></label>
+                    <select asp-for="Reason" class="form-select">
+                        <option value="">-- Select Reason --</option>
+                        <option value="1">Resigned</option>
+                        <option value="2">Terminated</option>
+                        <option value="3">Retired</option>
+                        <option value="4">Deceased</option>
+                        <option value="99">Other</option>
+                    </select>
+                    <span asp-validation-for="Reason" class="text-danger small"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Notes" class="form-label">Notes (Optional)</label>
+                    <textarea asp-for="Notes" class="form-control" rows="3" placeholder="Additional details…"></textarea>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex gap-2 mt-3">
+            <button type="submit" class="btn btn-warning">
+                <i class="fas fa-user-times me-1"></i>Confirm Deactivation
+            </button>
+            <a asp-action="Details" asp-route-id="@Model.StaffId" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>

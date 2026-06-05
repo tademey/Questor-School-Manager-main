@@ -1,0 +1,237 @@
+@model FeeManagerApplication.Students.DTOs.CreateStudentWithServicesDTO
+@{
+    ViewData["Title"] = "Create Student with Services";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="page-title-box d-sm-flex align-items-center justify-content-between">
+                <h4 class="mb-sm-0">Create Student with Services</h4>
+                <div class="page-title-right">
+                    <ol class="breadcrumb m-0">
+                        <li class="breadcrumb-item"><a href="@Url.Action("Index", "Home")">Home</a></li>
+                        <li class="breadcrumb-item"><a href="@Url.Action("Index", "Student")">Students</a></li>
+                        <li class="breadcrumb-item active">Create with Services</li>
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    @if (!ViewData.ModelState.IsValid)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="mdi mdi-block-helper me-2"></i>
+            <strong>Please correct the following errors:</strong>
+            <ul class="mb-0 mt-2">
+                @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                {
+                    <li>@error.ErrorMessage</li>
+                }
+            </ul>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <form asp-action="CreateWithServices" method="post" class="needs-validation" novalidate>
+        @Html.AntiForgeryToken()
+        
+        <div class="row">
+            <!-- Student Information -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">
+                            <i class="mdi mdi-account-plus me-2"></i>
+                            Student Information
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="LastName" class="form-label">Last Name <span class="text-danger">*</span></label>
+                                <input asp-for="LastName" class="form-control" required />
+                                <span asp-validation-for="LastName" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="FirstName" class="form-label">First Name <span class="text-danger">*</span></label>
+                                <input asp-for="FirstName" class="form-control" required />
+                                <span asp-validation-for="FirstName" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="Sex" class="form-label">Gender</label>
+                                <select asp-for="Sex" class="form-select">
+                                    <option value="">Select gender...</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                </select>
+                                <span asp-validation-for="Sex" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="DateOfBirth" class="form-label">Date of Birth <span class="text-danger">*</span></label>
+                                <input asp-for="DateOfBirth" class="form-control" type="date" required />
+                                <span asp-validation-for="DateOfBirth" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="GradeID" class="form-label">Grade <span class="text-danger">*</span></label>
+                                <select asp-for="GradeID" class="form-select" asp-items="ViewBag.Grades" required>
+                                    <option value="">Select a grade...</option>
+                                </select>
+                                <span asp-validation-for="GradeID" class="text-danger"></span>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label asp-for="AdmissionNumber" class="form-label">Admission Number</label>
+                                <input asp-for="AdmissionNumber" class="form-control" type="number" />
+                                <span asp-validation-for="AdmissionNumber" class="text-danger"></span>
+                            </div>
+                        </div>
+
+                        <div class="form-check">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                            <label asp-for="IsActive" class="form-check-label">Is Active</label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Service Subscriptions -->
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h4 class="card-title mb-0">
+                            <i class="mdi mdi-format-list-bulleted me-2"></i>
+                            Service Subscriptions
+                        </h4>
+                    </div>
+                    <div class="card-body">
+                        <p class="text-muted mb-3">Select services to subscribe this student to upon creation:</p>
+                        
+                        @if (Model.ServiceSubscriptions.Any())
+                        {
+                            <div class="service-subscriptions">
+                                @for (int i = 0; i < Model.ServiceSubscriptions.Count; i++)
+                                {
+                                    <input type="hidden" asp-for="ServiceSubscriptions[i].StudentServiceId" />
+                                    <input type="hidden" asp-for="ServiceSubscriptions[i].ServiceName" />
+                                    <input type="hidden" asp-for="ServiceSubscriptions[i].BasePrice" />
+                                    
+                                    <div class="service-item mb-3 p-3 border rounded @(Model.ServiceSubscriptions[i].IsSelected ? "bg-light-primary border-primary" : "")">
+                                        <div class="form-check mb-2">
+                                            <input asp-for="ServiceSubscriptions[i].IsSelected" class="form-check-input service-checkbox" 
+                                                   type="checkbox" data-index="@i" />
+                                            <label class="form-check-label fw-bold">
+                                                @Model.ServiceSubscriptions[i].ServiceName
+                                            </label>
+                                            <span class="badge bg-info ms-2">₵@Model.ServiceSubscriptions[i].BasePrice.ToString("N2")</span>
+                                        </div>
+                                        
+                                        <div class="service-details @(Model.ServiceSubscriptions[i].IsSelected ? "" : "d-none")" id="details-@i">
+                                            <div class="row">
+                                                <div class="col-md-6 mb-2">
+                                                    <label class="form-label">Custom Price (₵)</label>
+                                                    <input asp-for="ServiceSubscriptions[i].CustomPrice" class="form-control" 
+                                                           type="number" step="0.01" min="0" 
+                                                           placeholder="@Model.ServiceSubscriptions[i].BasePrice.ToString("N2")" />
+                                                    <small class="text-muted">Leave empty to use base price</small>
+                                                </div>
+                                                <div class="col-md-6 mb-2">
+                                                    <label class="form-label">Start Date</label>
+                                                    <input asp-for="ServiceSubscriptions[i].StartDate" class="form-control" type="date" />
+                                                </div>
+                                            </div>
+                                            <div class="mb-2">
+                                                <label class="form-label">Notes</label>
+                                                <textarea asp-for="ServiceSubscriptions[i].Notes" class="form-control" rows="2" 
+                                                         placeholder="Optional notes for this subscription..."></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="alert alert-info" role="alert">
+                                <i class="mdi mdi-information me-2"></i>
+                                No services are currently available. You can add service subscriptions later.
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-12">
+                <div class="card">
+                    <div class="card-body text-center">
+                        <button type="submit" class="btn btn-primary">
+                            <i class="mdi mdi-content-save me-1"></i>
+                            Create Student with Services
+                        </button>
+                        <a href="@Url.Action("Index")" class="btn btn-secondary ms-2">
+                            <i class="mdi mdi-arrow-left me-1"></i>
+                            Cancel
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<style>
+.bg-light-primary {
+    background-color: rgba(13, 110, 253, 0.1) !important;
+}
+
+.service-item {
+    transition: all 0.3s ease;
+}
+
+.service-item:hover {
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Handle service checkbox changes
+    const serviceCheckboxes = document.querySelectorAll('.service-checkbox');
+    
+    serviceCheckboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', function() {
+            const index = this.dataset.index;
+            const serviceItem = this.closest('.service-item');
+            const detailsDiv = document.getElementById(`details-${index}`);
+            
+            if (this.checked) {
+                serviceItem.classList.add('bg-light-primary', 'border-primary');
+                detailsDiv.classList.remove('d-none');
+            } else {
+                serviceItem.classList.remove('bg-light-primary', 'border-primary');
+                detailsDiv.classList.add('d-none');
+            }
+        });
+    });
+
+    // Form validation
+    const forms = document.querySelectorAll('.needs-validation');
+    Array.from(forms).forEach(form => {
+        form.addEventListener('submit', event => {
+            if (!form.checkValidity()) {
+                event.preventDefault();
+                event.stopPropagation();
+            }
+            form.classList.add('was-validated');
+        }, false);
+    });
+});
+</script>

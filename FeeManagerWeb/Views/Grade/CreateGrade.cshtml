@@ -1,0 +1,109 @@
+@{
+    ViewData["Title"] = "Create Grade";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <h2>Create Grade</h2>
+            
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <div class="card">
+                <div class="card-header">
+                    <h5>Grade Information</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="CreateGrade" method="post">
+                        <div class="mb-3">
+                            <label for="levelID" class="form-label">Level</label>
+                            <select class="form-select" id="levelID" name="levelID" required>
+                                <option value="">Select a level</option>
+                                @if (ViewBag.Levels != null)
+                                {
+                                    @foreach (var level in (IEnumerable<FeeManagerApplication.Grades.DTOs.LevelDTO>)ViewBag.Levels)
+                                    {
+                                        <option value="@level.Id">@level.LevelName</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="gradeNumber" class="form-label">Grade Number</label>
+                            <input type="number" class="form-control" id="gradeNumber" name="gradeNumber" min="1" max="12" required>
+                            <div class="form-text">Enter the grade number (e.g., 1, 2, 3, etc.). Multiple grades can have the same number.</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label for="gradeName" class="form-label">Grade Name</label>
+                            <input type="text" class="form-control" id="gradeName" name="gradeName" required>
+                            <div class="form-text">Enter a unique grade name (e.g., "Grade 1A", "Kindergarten Blue", etc.). Grade names must be unique across all levels.</div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <button type="submit" class="btn btn-primary">Create Grade</button>
+                            <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card mb-3">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Validation Rules</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled mb-0">
+                        <li class="mb-2">
+                            <i class="fas fa-check text-success me-2"></i>
+                            <strong>Grade Numbers:</strong> Multiple grades can have the same number
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-times text-danger me-2"></i>
+                            <strong>Grade Names:</strong> Must be unique across all levels
+                        </li>
+                        <li class="mb-2">
+                            <i class="fas fa-lightbulb text-warning me-2"></i>
+                            <strong>Example:</strong> "Grade 1A" and "Grade 1B" can both have number 1
+                        </li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h6>Available Levels</h6>
+                </div>
+                <div class="card-body">
+                    @if (ViewBag.Levels != null && ((IEnumerable<FeeManagerApplication.Grades.DTOs.LevelDTO>)ViewBag.Levels).Any())
+                    {
+                        <ul class="list-group list-group-flush">
+                            @foreach (var level in (IEnumerable<FeeManagerApplication.Grades.DTOs.LevelDTO>)ViewBag.Levels)
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    @level.LevelName
+                                    <span class="badge bg-primary rounded-pill">@level.LevelNumber</span>
+                                </li>
+                            }
+                        </ul>
+                    }
+                    else
+                    {
+                        <div class="alert alert-warning">
+                            <small>No levels available. <a asp-action="CreateLevel">Create a level first</a>.</small>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

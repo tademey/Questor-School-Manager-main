@@ -1,0 +1,65 @@
+@model FeeManagerWeb.Models.Examinations.SetRemarksViewModel
+@{
+    ViewData["Title"] = $"Edit Remarks — {Model.StudentName}";
+}
+
+<div class="container mt-4" style="max-width: 700px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2><i class="fas fa-comment me-2"></i>Edit Remarks</h2>
+        <a asp-action="View" asp-route-studentId="@Model.StudentId" asp-route-termId="@Model.TermId"
+           class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i> Back to Report
+        </a>
+    </div>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <p class="text-muted mb-3">Student: <strong>@Model.StudentName</strong></p>
+
+            <form asp-action="SetRemarks" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="StudentId" />
+                <input type="hidden" asp-for="TermId" />
+                <input type="hidden" asp-for="StudentName" />
+
+                <div class="mb-3">
+                    <label asp-for="ConductRemark" class="form-label fw-semibold">Conduct / Behaviour</label>
+                    <textarea asp-for="ConductRemark" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="TeacherRemark" class="form-label fw-semibold">Class Teacher's Remark</label>
+                    <textarea asp-for="TeacherRemark" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="HeadTeacherRemark" class="form-label fw-semibold">Head Teacher's Remark</label>
+                    <textarea asp-for="HeadTeacherRemark" class="form-control" rows="2"></textarea>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="PromotionStatus" class="form-label fw-semibold">Promotion Status</label>
+                    <select asp-for="PromotionStatus" class="form-select">
+                        <option value="">— Pending —</option>
+                        <option value="1">Promoted</option>
+                        <option value="2">Retained</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label asp-for="NextTermResumptionDate" class="form-label fw-semibold">Next Term Resumption Date</label>
+                    <input asp-for="NextTermResumptionDate" type="date" class="form-control"
+                           value="@Model.NextTermResumptionDate?.ToString("yyyy-MM-dd")" />
+                </div>
+
+                <div class="d-flex justify-content-end gap-2">
+                    <a asp-action="View" asp-route-studentId="@Model.StudentId" asp-route-termId="@Model.TermId"
+                       class="btn btn-outline-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="fas fa-save me-1"></i> Save Remarks
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,68 @@
+@{
+    ViewData["Title"] = "Access Forbidden";
+    Layout = "_Layout";
+}
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card border-warning">
+                <div class="card-header bg-warning text-dark text-center">
+                    <h3 class="mb-0">
+                        <i class="fas fa-ban me-2"></i>403 - Forbidden
+                    </h3>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-4">
+                        <i class="fas fa-lock fa-5x text-warning"></i>
+                    </div>
+                    
+                    <h4 class="mb-3">Access Denied</h4>
+                    <p class="text-muted mb-4">
+                        You don't have the necessary permissions to access this resource. Your account level doesn't allow you to perform this action.
+                    </p>
+
+                    <div class="alert alert-warning" role="alert">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>What happened?</strong> Your account doesn't have the required role or permissions for this area.
+                    </div>
+
+                    @if (User.Identity?.IsAuthenticated == true)
+                    {
+                        <div class="alert alert-info" role="alert">
+                            <i class="fas fa-user me-2"></i>
+                            Logged in as: <strong>@User.Identity.Name</strong>
+                        </div>
+                    }
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-center">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a asp-controller="Home" asp-action="Index" class="btn btn-primary">
+                                <i class="fas fa-home me-1"></i>Go to Home
+                            </a>
+                            <a asp-controller="Account" asp-action="Profile" class="btn btn-outline-secondary">
+                                <i class="fas fa-user me-1"></i>My Profile
+                            </a>
+                        }
+                        else
+                        {
+                            <a asp-controller="Account" asp-action="Login" asp-route-returnUrl="@ViewContext.HttpContext.Request.Path" class="btn btn-primary">
+                                <i class="fas fa-sign-in-alt me-1"></i>Login with Different Account
+                            </a>
+                            <a asp-controller="Home" asp-action="Index" class="btn btn-outline-secondary">
+                                <i class="fas fa-home me-1"></i>Go to Home
+                            </a>
+                        }
+                    </div>
+                </div>
+                <div class="card-footer text-muted text-center">
+                    <small>
+                        <i class="fas fa-envelope me-1"></i>
+                        If you believe you should have access, please contact your administrator.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

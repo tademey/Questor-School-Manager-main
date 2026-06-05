@@ -1,0 +1,80 @@
+@model FeeManagerApplication.AcademicPeriod.DTOs.AcademicTermDTO
+@{
+    ViewData["Title"] = "Edit Term Dates";
+    var termName = ViewBag.TermName as string;
+    var academicYear = ViewBag.AcademicYear as string;
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-edit"></i> Edit Term Dates
+                    </h4>
+                    @if (!string.IsNullOrEmpty(termName) && !string.IsNullOrEmpty(academicYear))
+                    {
+                        <p class="text-muted mb-0 mt-2">
+                            <strong>Term:</strong> @termName | <strong>Academic Year:</strong> @academicYear
+                        </p>
+                    }
+                </div>
+                <div class="card-body">
+                    <form asp-action="EditTerm" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="StartDate" class="form-label">Start Date *</label>
+                                    <input asp-for="StartDate" type="date" class="form-control" id="termStartDate" />
+                                    <span asp-validation-for="StartDate" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="EndDate" class="form-label">End Date *</label>
+                                    <input asp-for="EndDate" type="date" class="form-control" id="termEndDate" />
+                                    <span asp-validation-for="EndDate" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Note:</strong> Term dates must fall within the academic year period. 
+                            The system will validate that the dates are within the allowed range.
+                        </div>
+
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Update Dates
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Validate that start date is before end date
+            $('#termStartDate, #termEndDate').on('change', function() {
+                var startDate = new Date($('#termStartDate').val());
+                var endDate = new Date($('#termEndDate').val());
+                
+                if (startDate && endDate && startDate >= endDate) {
+                    alert('Start date must be before end date.');
+                    $(this).focus();
+                }
+            });
+        });
+    </script>
+}

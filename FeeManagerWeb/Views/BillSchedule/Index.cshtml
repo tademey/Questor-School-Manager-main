@@ -1,0 +1,218 @@
+@model IEnumerable<FeeManagerApplication.Finance.BillSchedulling.DTOs.BillScheduleDTO>
+
+@{
+    ViewData["Title"] = "Bill Schedules";
+    var filter = ViewBag.Filter as FeeManagerWeb.Controllers.BillScheduleFilterViewModel;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-calendar-alt"></i> Bill Schedules</h2>
+    <div>
+        <a asp-action="Dashboard" class="btn btn-info me-2">
+            <i class="fas fa-chart-bar"></i> Dashboard
+        </a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Filters -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h6 class="card-title mb-0">
+            <i class="fas fa-filter"></i> Filters
+            <button class="btn btn-sm btn-outline-secondary float-end" type="button" data-bs-toggle="collapse" data-bs-target="#filterCollapse" aria-expanded="false">
+                <i class="fas fa-chevron-down"></i>
+            </button>
+        </h6>
+    </div>
+    <div class="collapse @(filter != null && (!string.IsNullOrEmpty(filter.SearchTerm) || filter.BillItemId.HasValue || filter.GradeId.HasValue || filter.AcademicTermId.HasValue) ? "show" : "")" id="filterCollapse">
+        <div class="card-body">
+            <form method="get" asp-action="Index" id="filterForm">
+                <div class="row">
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">Search</label>
+                        <input name="SearchTerm" value="@filter?.SearchTerm" class="form-control auto-filter" placeholder="Search bill items, descriptions..." />
+                    </div>
+                    <div class="col-md-3 mb-3">
+                        <label class="form-label">Bill Item</label>
+                        <select name="BillItemId" class="form-select auto-filter" asp-items="ViewBag.FilterBillItems">
+                            <option value="">All Items</option>
+                        </select>
+                        <script>
+                            document.querySelector('[name="BillItemId"]').value = '@(filter?.BillItemId?.ToString() ?? "")';
+                        </script>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">Grade</label>
+                        <select name="GradeId" class="form-select auto-filter" asp-items="ViewBag.FilterGrades">
+                            <option value="">All Grades</option>
+                        </select>
+                        <script>
+                            document.querySelector('[name="GradeId"]').value = '@(filter?.GradeId?.ToString() ?? "")';
+                        </script>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">Academic Term</label>
+                        <select name="AcademicTermId" class="form-select auto-filter" asp-items="ViewBag.FilterAcademicTerms">
+                            <option value="">All Terms</option>
+                        </select>
+                        <script>
+                            document.querySelector('[name="AcademicTermId"]').value = '@(filter?.AcademicTermId?.ToString() ?? "")';
+                        </script>
+                    </div>
+                    <div class="col-md-2 mb-3">
+                        <label class="form-label">&nbsp;</label>
+                        <div class="d-flex">
+                            <button type="submit" class="btn btn-primary me-1">
+                                <i class="fas fa-search"></i>
+                            </button>
+                            <a asp-action="Index" class="btn btn-outline-secondary">
+                                <i class="fas fa-times"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        @if (Model.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Bill Item</th>
+                            <th>Grade</th>
+                            <th>Amount</th>
+                            <th>Academic Term</th>
+                            <th>Description</th>
+                            <th>Created</th>
+                            <th class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in Model)
+                        {
+                            <tr>
+                                <td>
+                                    <div>
+                                        <strong>@item.BillCode</strong>
+                                        @if (!string.IsNullOrEmpty(item.BillName))
+                                        {
+                                            <br><small class="text-muted">@item.BillName</small>
+                                        }
+                                    </div>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.GradeName))
+                                    {
+                                        <span class="badge bg-info">@item.GradeName</span>
+                                    }
+                                    else
+                                    {
+                                        <em class="text-muted">All Grades</em>
+                                    }
+                                </td>
+                                <td>
+                                    <strong class="text-success">₵@item.Amount.ToString("N2")</strong>
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.AcademicTermName))
+                                    {
+                                        <span class="badge bg-primary">@item.AcademicTermName</span>
+                                    }
+                                    else
+                                    {
+                                        <em class="text-muted">Not specified</em>
+                                    }
+                                </td>
+                                <td>
+                                    @if (!string.IsNullOrEmpty(item.Description))
+                                    {
+                                        @item.Description
+                                    }
+                                    else
+                                    {
+                                        <em class="text-muted">No description</em>
+                                    }
+                                </td>
+                                <td>
+                                    <small class="text-muted">@item.CreatedDate.ToString("MMM dd, yyyy")</small>
+                                </td>
+                                <td class="text-center">
+                                    <div class="btn-group" role="group">
+                                        <a asp-action="Details" asp-route-id="@item.Id" 
+                                           class="btn btn-sm btn-outline-info" title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        <a asp-action="Edit" asp-route-id="@item.Id" 
+                                           class="btn btn-sm btn-outline-primary" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <a asp-action="Delete" asp-route-id="@item.Id" 
+                                           class="btn btn-sm btn-outline-danger" title="Delete">
+                                            <i class="fas fa-trash"></i>
+                                        </a>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-calendar-times fa-3x text-muted mb-3"></i>
+                <h4 class="text-muted">No Bill Schedules Found</h4>
+                <p class="text-muted">You haven't created any bill schedules yet.</p>
+                <div class="mt-4">
+                    <a href="/FeeScheduler" class="btn btn-success">
+                        <i class="fas fa-calendar-plus"></i> Use Fee Scheduler
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            let searchTimeout;
+            
+            // Auto-apply filters for dropdowns (immediate)
+            $('.auto-filter').not('input[type="text"]').on('change', function() {
+                $('#filterForm').submit();
+            });
+            
+            // Auto-apply filters for text inputs with debounce (delay)
+            $('input[type="text"].auto-filter').on('input', function() {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(function() {
+                    $('#filterForm').submit();
+                }, 500); // 500ms delay for text input
+            });
+        });
+    </script>
+}

@@ -1,0 +1,346 @@
+﻿@model FeeManagerApplication.Finance.DTOs.StudentFeesDTO
+
+@{
+    ViewData["Title"] = $"Fee Statement - {Model.StudentFullName}";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #333;
+            background: #fff;
+        }
+
+        .page {
+            max-width: 210mm;
+            margin: 0 auto;
+            padding: 20px;
+            background: #fff;
+        }
+
+        .no-print {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .school-header {
+            display: flex;
+            align-items: center;
+            border-bottom: 3px double #0d6efd;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+        }
+
+        .school-logo {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: 2px solid #0d6efd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            color: #0d6efd;
+            margin-right: 16px;
+            flex-shrink: 0;
+        }
+
+        .school-name {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0d6efd;
+            margin-bottom: 3px;
+        }
+
+        .school-details {
+            font-size: 11px;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .doc-title {
+            text-align: center;
+            font-size: 15px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            background: #0d6efd;
+            color: #fff;
+            padding: 8px 0;
+            border-radius: 4px;
+            margin-bottom: 16px;
+        }
+
+        .student-block {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 7px 24px;
+            background: #f0f4ff;
+            border-left: 4px solid #0d6efd;
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            font-size: 11.5px;
+        }
+
+        .student-block .lbl { color: #555; }
+        .student-block .val { font-weight: 600; }
+
+        .section-heading {
+            font-size: 12px;
+            font-weight: 700;
+            color: #0d6efd;
+            border-bottom: 1px solid #cdd9f5;
+            padding-bottom: 4px;
+            margin-bottom: 8px;
+            margin-top: 14px;
+            text-transform: uppercase;
+            letter-spacing: .5px;
+        }
+
+        .fee-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-bottom: 14px;
+        }
+
+        .fee-table thead th {
+            background: #0d6efd;
+            color: #fff;
+            padding: 7px 6px;
+            text-align: left;
+            font-weight: 600;
+            border: 1px solid #0056b3;
+        }
+
+        .fee-table thead th.num { text-align: right; }
+
+        .fee-table tbody td {
+            padding: 6px 6px;
+            border: 1px solid #dde3ef;
+            vertical-align: middle;
+        }
+
+        .fee-table tbody tr:nth-child(even) { background: #f7f9ff; }
+
+        .fee-table tfoot td {
+            padding: 7px 6px;
+            font-weight: 700;
+            border-top: 2px solid #0d6efd;
+            font-size: 11.5px;
+        }
+
+        .num { text-align: right; }
+        .text-red { color: #dc3545; }
+        .text-green { color: #198754; }
+        .text-muted-sm { color: #888; }
+
+        .summary-box {
+            background: #fff8e1;
+            border: 1px solid #ffe082;
+            border-radius: 6px;
+            padding: 12px 16px;
+            font-size: 11.5px;
+            margin-top: 14px;
+        }
+
+        .summary-box .row-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 4px 0;
+            border-bottom: 1px dotted #e0c97a;
+        }
+
+        .summary-box .row-item:last-child {
+            border-bottom: none;
+            font-size: 13px;
+            font-weight: 700;
+            padding-top: 8px;
+            margin-top: 4px;
+            border-top: 2px solid #f9a825;
+        }
+
+        .footer-bar {
+            margin-top: 28px;
+            border-top: 1px solid #dde3ef;
+            padding-top: 10px;
+            text-align: center;
+            font-size: 10px;
+            color: #777;
+        }
+
+        @@media print {
+            .no-print { display: none !important; }
+            body { margin: 0; }
+            .page { max-width: none; padding: 12mm 15mm; }
+            .fee-table { font-size: 9.5px; }
+            .fee-table thead th, .fee-table tbody td { padding: 5px 4px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- Screen actions -->
+        <div class="no-print">
+            <button class="btn btn-primary btn-sm me-2" onclick="window.print()">
+                <i class="fas fa-print me-1"></i>Print
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="window.close()">
+                <i class="fas fa-times me-1"></i>Close
+            </button>
+        </div>
+
+        <!-- School header -->
+        <div class="school-header">
+            <div class="school-logo"><i class="fas fa-school"></i></div>
+            <div>
+                <div class="school-name">@ViewBag.SchoolName</div>
+                <div class="school-details">
+                    @if (!string.IsNullOrEmpty(ViewBag.SchoolAddress as string)) { <span>@ViewBag.SchoolAddress</span><br /> }
+                    @if (!string.IsNullOrEmpty(ViewBag.SchoolPhone as string)) { <span><i class="fas fa-phone me-1"></i>@ViewBag.SchoolPhone</span><span class="mx-2">|</span> }
+                    @if (!string.IsNullOrEmpty(ViewBag.SchoolEmail as string)) { <span><i class="fas fa-envelope me-1"></i>@ViewBag.SchoolEmail</span> }
+                </div>
+            </div>
+        </div>
+
+        <!-- Document title -->
+        <div class="doc-title">Student Fee Statement &mdash; @Model.CurrentTermName</div>
+
+        <!-- Student info block -->
+        <div class="student-block">
+            <div><span class="lbl">Student Name: </span><span class="val">@Model.StudentFullName</span></div>
+            <div><span class="lbl">Student No.: </span><span class="val">@Model.StudentNumber</span></div>
+            <div><span class="lbl">Grade: </span><span class="val">@Model.GradeName</span></div>
+            <div><span class="lbl">Term: </span><span class="val">@Model.CurrentTermName</span></div>
+            <div><span class="lbl">Statement Date: </span><span class="val">@ViewBag.PrintDate.ToString("dd MMM yyyy")</span></div>
+            <div><span class="lbl">Issued By: </span><span class="val">@ViewBag.IssuedBy</span></div>
+        </div>
+
+        @* Previous term arrears *@
+        @if (Model.PreviousTermArrears > 0)
+        {
+            <div class="section-heading"><i class="fas fa-exclamation-triangle me-1 text-warning"></i>Previous Term Arrears</div>
+            <table class="fee-table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th class="num" style="width:30%">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Balance carried forward from previous term</td>
+                        <td class="num text-red">@Model.PreviousTermArrears.ToString("N2")</td>
+                    </tr>
+                </tbody>
+            </table>
+        }
+
+        @* Current term fees *@
+        <div class="section-heading"><i class="fas fa-file-invoice me-1"></i>Current Term Fees â€” @Model.CurrentTermName</div>
+        @if (Model.CurrentTermFees.Any())
+        {
+            <table class="fee-table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th style="width:16%">Date Assigned</th>
+                        <th class="num" style="width:18%">Amount</th>
+                        <th class="num" style="width:16%">Waived</th>
+                        <th class="num" style="width:18%">Net Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var fee in Model.CurrentTermFees)
+                    {
+                        var net = fee.Amount - fee.WaivedAmount;
+                        <tr>
+                            <td>@fee.Description</td>
+                            <td class="text-muted-sm">@fee.DateAssigned.ToString("dd/MM/yyyy")</td>
+                            <td class="num">@fee.Amount.ToString("N2")</td>
+                            <td class="num text-green">@(fee.WaivedAmount > 0 ? fee.WaivedAmount.ToString("N2") : "â€”")</td>
+                            <td class="num">@net.ToString("N2")</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td colspan="2">Total Fees</td>
+                        <td class="num">@Model.CurrentTermTotalFees.ToString("N2")</td>
+                        <td class="num text-green">@Model.TotalWaived.ToString("N2")</td>
+                        <td class="num">@(Model.CurrentTermTotalFees - Model.TotalWaived).ToString("N2")</td>
+                    </tr>
+                </tfoot>
+            </table>
+        }
+        else
+        {
+            <p class="text-muted-sm" style="padding:8px 0;">No fee items for this term.</p>
+        }
+
+        @* Payments *@
+        @if (Model.CurrentTermTotalPaid > 0)
+        {
+            <div class="section-heading"><i class="fas fa-money-bill-wave me-1 text-green"></i>Payments Received</div>
+            <table class="fee-table">
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th class="num" style="width:30%">Amount Paid</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Total payments received this term</td>
+                        <td class="num text-green">@Model.CurrentTermTotalPaid.ToString("N2")</td>
+                    </tr>
+                </tbody>
+            </table>
+        }
+
+        @* Summary box *@
+        <div class="summary-box">
+            @if (Model.PreviousTermArrears > 0)
+            {
+                <div class="row-item"><span>Previous Term Arrears</span><span class="text-red">@Model.PreviousTermArrears.ToString("N2")</span></div>
+            }
+            <div class="row-item"><span>Current Term Fees</span><span>@Model.CurrentTermTotalFees.ToString("N2")</span></div>
+            @if (Model.TotalWaived > 0)
+            {
+                <div class="row-item"><span>Fee Waivers</span><span class="text-green">â€” @Model.TotalWaived.ToString("N2")</span></div>
+            }
+            <div class="row-item"><span>Payments Made</span><span class="text-green">â€” @Model.CurrentTermTotalPaid.ToString("N2")</span></div>
+            <div class="row-item">
+                <span>Outstanding Balance</span>
+                <span class="@(Model.TotalOutstanding > 0 ? "text-red" : "text-green")">
+                    @Model.TotalOutstanding.ToString("N2")
+                    @(Model.TotalOutstanding > 0 ? "(Owed)" : Model.TotalOutstanding < 0 ? "(Credit)" : "")
+                </span>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div class="footer-bar">
+            <p><strong>@ViewBag.SchoolName</strong> &mdash; Student Financial Services</p>
+            <p>This is a computer-generated statement. No signature required. For queries, contact the school accounts office.</p>
+        </div>
+    </div>
+</body>
+</html>

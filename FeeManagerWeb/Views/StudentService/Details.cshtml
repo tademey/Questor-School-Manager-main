@@ -1,0 +1,264 @@
+@model FeeManagerApplication.StudentServices.DTOs.StudentServiceDTO
+@{
+    ViewData["Title"] = $"Service Details - {Model.Name}";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-info-circle me-2"></i>Service Details</h4>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <dl class="row">
+                            <dt class="col-sm-3">Service Name</dt>
+                            <dd class="col-sm-9"><strong>@Model.Name</strong></dd>
+
+                            <dt class="col-sm-3">Description</dt>
+                            <dd class="col-sm-9">
+                                @if (!string.IsNullOrEmpty(Model.Description))
+                                {
+                                    @Model.Description
+                                }
+                                else
+                                {
+                                    <em class="text-muted">No description provided</em>
+                                }
+                            </dd>
+
+                            <dt class="col-sm-3">Category</dt>
+                            <dd class="col-sm-9">
+                                <span class="badge bg-info fs-6">@Model.Category</span>
+                            </dd>
+
+                            <dt class="col-sm-3">Base Price</dt>
+                            <dd class="col-sm-9">
+                                <strong class="text-success fs-5">₵@Model.BasePrice.ToString("N2")</strong>
+                            </dd>
+
+                            <dt class="col-sm-3">Status</dt>
+                            <dd class="col-sm-9">
+                                @if (Model.IsActive)
+                                {
+                                    <span class="badge bg-success fs-6">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary fs-6">Inactive</span>
+                                }
+                            </dd>
+
+                            <dt class="col-sm-3">Active Subscriptions</dt>
+                            <dd class="col-sm-9">
+                                @if (Model.ActiveSubscriptionCount > 0)
+                                {
+                                    <a href="@Url.Action("Index", "StudentServiceSubscription", new { serviceId = Model.Id })" 
+                                       class="badge bg-primary text-decoration-none fs-6">
+                                        @Model.ActiveSubscriptionCount student(s) subscribed
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">No active subscriptions</span>
+                                }
+                            </dd>
+
+                            <dt class="col-sm-3">Created Date</dt>
+                            <dd class="col-sm-9">@Model.CreatedDate.ToString("MMMM dd, yyyy 'at' h:mm tt")</dd>
+                        </dl>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-light">
+                            <div class="card-header">
+                                <h6><i class="fas fa-cogs me-1"></i>Quick Actions</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="d-grid gap-2">
+                                    <a href="@Url.Action("Edit", new { id = Model.Id })" class="btn btn-primary">
+                                        <i class="fas fa-edit me-1"></i>Edit Service
+                                    </a>
+                                    
+                                    @if (Model.IsActive)
+                                    {
+                                        <form method="post" action="@Url.Action("Deactivate", new { id = Model.Id })">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-warning w-100"
+                                                    onclick="return confirm('Are you sure you want to deactivate this service?')">
+                                                <i class="fas fa-pause me-1"></i>Deactivate Service
+                                            </button>
+                                        </form>
+                                    }
+                                    else
+                                    {
+                                        <form method="post" action="@Url.Action("Activate", new { id = Model.Id })">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-success w-100"
+                                                    onclick="return confirm('Are you sure you want to activate this service?')">
+                                                <i class="fas fa-play me-1"></i>Activate Service
+                                            </button>
+                                        </form>
+                                    }
+
+                                    <a href="@Url.Action("Create", "StudentServiceSubscription", new { serviceId = Model.Id })" 
+                                       class="btn btn-outline-success">
+                                        <i class="fas fa-user-plus me-1"></i>Add Subscription
+                                    </a>
+
+                                    <a href="@Url.Action("Index", "StudentServiceSubscription", new { serviceId = Model.Id })" 
+                                       class="btn btn-outline-info">
+                                        <i class="fas fa-list me-1"></i>View All Subscriptions
+                                    </a>
+
+                                    <a asp-action="BillingRules" asp-route-serviceId="@Model.Id"
+                                       class="btn btn-outline-secondary">
+                                        <i class="fas fa-ruler-combined me-1"></i>Manage Billing Rules
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Service Category Information -->
+                <div class="row mt-4">
+                    <div class="col-12">
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-info-circle me-1"></i>About @Model.Category Services</h6>
+                            <p class="mb-0">
+                                @switch (Model.Category.ToString())
+                                {
+                                    case "Transport":
+                                        @:Transport services include school bus routes, vehicle maintenance, and driver salaries. These are typically billed monthly based on route distance and fuel costs.
+                                        break;
+                                    case "Accommodation":
+                                        @:Accommodation services cover hostel facilities, utilities, maintenance, and supervision staff. Usually billed termly or annually.
+                                        break;
+                                    case "Meals":
+                                        @:Meal services include food preparation, nutritionist planning, kitchen staff, and dining facility maintenance. Commonly billed monthly.
+                                        break;
+                                    case "Extracurricular":
+                                        @:Extracurricular activities include sports equipment, club materials, coaching staff, and facility usage. Typically billed termly.
+                                        break;
+                                    case "Medical":
+                                        @:Medical services cover health insurance, regular checkups, emergency care, and medical staff. Usually billed annually.
+                                        break;
+                                    case "Technology":
+                                        @:Technology services include computer access, internet connectivity, software licenses, and technical support. Billed monthly or termly.
+                                        break;
+                                    default:
+                                        @:This service category provides specialized support for student needs and may have custom billing arrangements.
+                                        break;
+                                }
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between mt-4">
+                    <a href="@Url.Action("Index")" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Services
+                    </a>
+                    <div>
+                        <a href="@Url.Action("Edit", new { id = Model.Id })" class="btn btn-primary me-2">
+                            <i class="fas fa-edit me-1"></i>Edit
+                        </a>
+                        <a href="@Url.Action("Create", "StudentServiceSubscription", new { serviceId = Model.Id })" 
+                           class="btn btn-success">
+                            <i class="fas fa-user-plus me-1"></i>Add Subscription
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Billing Rules Section -->
+@{
+    var billingRules = ViewBag.BillingRules as IReadOnlyList<FeeManagerApplication.StudentServices.DTOs.ServiceBillingRuleDTO>;
+}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-10">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-ruler-combined me-2"></i>Billing Rules</h5>
+                <a asp-action="CreateBillingRule" asp-route-serviceId="@Model.Id" class="btn btn-success btn-sm">
+                    <i class="fas fa-plus me-1"></i>Add Rule
+                </a>
+            </div>
+            <div class="card-body">
+                @if (billingRules == null || !billingRules.Any())
+                {
+                    <div class="text-center py-3 text-muted">
+                        <i class="fas fa-ruler-combined fa-2x mb-2"></i>
+                        <p class="mb-1">No billing rules defined. The service base price (₵@Model.BasePrice.ToString("N2")) will always be used.</p>
+                        <a asp-action="CreateBillingRule" asp-route-serviceId="@Model.Id" class="btn btn-outline-primary btn-sm">
+                            Add a Billing Rule
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Name</th>
+                                    <th>Type</th>
+                                    <th>Condition</th>
+                                    <th>Pricing</th>
+                                    <th class="text-center">Priority</th>
+                                    <th class="text-center">Status</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var rule in billingRules.OrderBy(r => r.Priority))
+                                {
+                                    <tr>
+                                        <td><strong>@rule.RuleName</strong></td>
+                                        <td><span class="badge bg-secondary">@rule.RuleType</span></td>
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(rule.ConditionKey))
+                                            { <code>@rule.ConditionKey</code> }
+                                            else
+                                            { <span class="text-muted fst-italic small">Universal</span> }
+                                        </td>
+                                        <td>
+                                            @if (rule.FixedPrice.HasValue)
+                                            { <span class="text-success fw-bold">₵@rule.FixedPrice.Value.ToString("N2")</span> }
+                                            else if (rule.DiscountPercentage.HasValue)
+                                            { <span class="text-info">@rule.DiscountPercentage.Value.ToString("N1")% off</span> }
+                                            else if (rule.DiscountAmount.HasValue)
+                                            { <span class="text-info">-₵@rule.DiscountAmount.Value.ToString("N2")</span> }
+                                        </td>
+                                        <td class="text-center">@rule.Priority</td>
+                                        <td class="text-center">
+                                            @if (rule.IsActive)
+                                            { <span class="badge bg-success">Active</span> }
+                                            else
+                                            { <span class="badge bg-secondary">Inactive</span> }
+                                        </td>
+                                        <td class="text-end">
+                                            <a asp-action="EditBillingRule"
+                                               asp-route-serviceId="@Model.Id"
+                                               asp-route-ruleId="@rule.Id"
+                                               class="btn btn-xs btn-outline-primary">Edit</a>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-end mt-2">
+                        <a asp-action="BillingRules" asp-route-serviceId="@Model.Id" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-cog me-1"></i>Manage All Rules
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,97 @@
+@model FeeManagerWeb.Models.DeactivateStudentViewModel
+@{
+    ViewData["Title"] = "Deactivate Student";
+}
+
+<div class="container">
+    <div class="row">
+        <div class="col-md-8 offset-md-2">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <i class="fas fa-user-times"></i> Deactivate Student
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Warning:</strong> You are about to deactivate this student. This action will:
+                        <ul class="mb-0 mt-2">
+                            <li>Set the student status to inactive</li>
+                            <li>Deactivate their student account</li>
+                            <li>Record the reason and date of deactivation</li>
+                        </ul>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <strong>Student Name:</strong> @Model.StudentName
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Student Number:</strong> @Model.StudentNumber
+                        </div>
+                    </div>
+
+                    <form asp-action="DeactivateStudent" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" asp-for="StudentId" />
+                        <input type="hidden" asp-for="StudentName" />
+                        <input type="hidden" asp-for="StudentNumber" />
+
+                        <div class="form-group mb-3">
+                            <label asp-for="Reason" class="form-label">
+                                <i class="fas fa-list"></i> Reason for Deactivation <span class="text-danger">*</span>
+                            </label>
+                            <select asp-for="Reason" asp-items="Model.ReasonOptions" class="form-control">
+                                <option value="">-- Select Reason --</option>
+                            </select>
+                            <span asp-validation-for="Reason" class="text-danger"></span>
+                        </div>
+
+                        <div class="form-group mb-4">
+                            <label asp-for="Notes" class="form-label">
+                                <i class="fas fa-sticky-note"></i> Notes 
+                                <span class="text-muted">(Optional - Required for Suspended/Expelled)</span>
+                            </label>
+                            <textarea asp-for="Notes" class="form-control" rows="4" 
+                                placeholder="Additional details about the deactivation..."></textarea>
+                            <span asp-validation-for="Notes" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Cancel
+                            </a>
+                            <button type="submit" class="btn btn-warning" onclick="return confirm('Are you sure you want to deactivate this student?')">
+                                <i class="fas fa-user-times"></i> Deactivate Student
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        $(document).ready(function() {
+            // Update Notes field requirement indicator based on selected reason
+            $('#Reason').change(function() {
+                var selectedReason = $(this).val();
+                var notesLabel = $('label[for="Notes"]');
+                var notesField = $('#Notes');
+                
+                // Reasons that require notes: Suspended (1) and Expelled (4)
+                if (selectedReason === '1' || selectedReason === '4') {
+                    notesLabel.html('<i class="fas fa-sticky-note"></i> Notes <span class="text-danger">*</span> <span class="text-muted">(Required)</span>');
+                    notesField.attr('placeholder', 'Detailed notes are REQUIRED for this reason...');
+                } else {
+                    notesLabel.html('<i class="fas fa-sticky-note"></i> Notes <span class="text-muted">(Optional - Required for Suspended/Expelled)</span>');
+                    notesField.attr('placeholder', 'Additional details about the deactivation...');
+                }
+            });
+        });
+    </script>
+}

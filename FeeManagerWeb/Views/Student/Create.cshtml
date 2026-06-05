@@ -1,0 +1,251 @@
+@model FeeManagerApplication.Students.DTOs.CreateStudentDTO
+
+@{
+    ViewData["Title"] = "Create Student";
+}
+
+<div class="container py-4" style="max-width: 900px;">
+    <!-- Page Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-user-plus me-2"></i>Create New Student</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a asp-action="Index">Students</a></li>
+                    <li class="breadcrumb-item active">Create</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <form asp-action="Create" method="post" id="createStudentForm">
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger"></div>
+
+        <!-- Basic Information Card -->
+        <div class="card mb-3">
+            <div class="card-header bg-primary text-white">
+                <h5 class="mb-0"><i class="fas fa-user me-2"></i>Basic Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label for="lastName" class="form-label">Last Name <span class="text-danger">*</span></label>
+                        <input asp-for="LastName" class="form-control" id="lastName" required />
+                        <span asp-validation-for="LastName" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="firstName" class="form-label">First Name <span class="text-danger">*</span></label>
+                        <input asp-for="FirstName" class="form-control" id="firstName" required />
+                        <span asp-validation-for="FirstName" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="sex" class="form-label">Gender <span class="text-danger">*</span></label>
+                        <select asp-for="Sex" class="form-select" id="sex" required>
+                            <option value="">Select Gender</option>
+                            <option value="Male">Male</option>
+                            <option value="Female">Female</option>
+                        </select>
+                        <span asp-validation-for="Sex" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="dateOfBirth" class="form-label">Date of Birth <span class="text-danger">*</span></label>
+                        <input asp-for="DateOfBirth" type="date" class="form-control" id="dateOfBirth" required />
+                        <span asp-validation-for="DateOfBirth" class="text-danger"></span>
+                        <small class="text-muted">Student age will be calculated automatically</small>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="gradeId" class="form-label">Grade/Class <span class="text-danger">*</span></label>
+                        <select asp-for="GradeId" asp-items="ViewBag.Grades" class="form-select" id="gradeId" required>
+                            <option value="">Select Grade/Class</option>
+                        </select>
+                        <span asp-validation-for="GradeId" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contact Information Card -->
+        <div class="card mb-3">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0"><i class="fas fa-phone me-2"></i>Contact Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="phoneNumber" class="form-label">Phone Number</label>
+                        <input asp-for="PhoneNumber" type="tel" class="form-control" id="phoneNumber" placeholder="+233 24 123 4567" />
+                        <span asp-validation-for="PhoneNumber" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input asp-for="Email" type="email" class="form-control" id="email" placeholder="student@example.com" />
+                        <span asp-validation-for="Email" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Address Information Card -->
+        <div class="card mb-3">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Address Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label for="streetAddress" class="form-label">Street Address</label>
+                        <input asp-for="StreetAddress" class="form-control" id="streetAddress" />
+                        <span asp-validation-for="StreetAddress" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="city" class="form-label">City</label>
+                        <input asp-for="City" class="form-control" id="city" />
+                        <span asp-validation-for="City" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="state" class="form-label">State/Region</label>
+                        <input asp-for="State" class="form-control" id="state" />
+                        <span asp-validation-for="State" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="postalCode" class="form-label">Postal Code</label>
+                        <input asp-for="PostalCode" class="form-control" id="postalCode" />
+                        <span asp-validation-for="PostalCode" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Guardian Information Card -->
+        <div class="card mb-3">
+            <div class="card-header bg-warning text-dark">
+                <h5 class="mb-0"><i class="fas fa-users me-2"></i>Guardian Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="guardianName" class="form-label">Guardian Full Name</label>
+                        <input asp-for="GuardianName" class="form-control" id="guardianName" />
+                        <span asp-validation-for="GuardianName" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="guardianRelationship" class="form-label">Relationship</label>
+                        <select asp-for="GuardianRelationship" class="form-select" id="guardianRelationship">
+                            <option value="">Select Relationship</option>
+                            <option value="Father">Father</option>
+                            <option value="Mother">Mother</option>
+                            <option value="Guardian">Guardian</option>
+                            <option value="Grandfather">Grandfather</option>
+                            <option value="Grandmother">Grandmother</option>
+                            <option value="Uncle">Uncle</option>
+                            <option value="Aunt">Aunt</option>
+                            <option value="Sibling">Sibling</option>
+                            <option value="Other">Other</option>
+                        </select>
+                        <span asp-validation-for="GuardianRelationship" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="guardianPhone" class="form-label">Guardian Phone</label>
+                        <input asp-for="GuardianPhone" type="tel" class="form-control" id="guardianPhone" />
+                        <span asp-validation-for="GuardianPhone" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="guardianEmail" class="form-label">Guardian Email</label>
+                        <input asp-for="GuardianEmail" type="email" class="form-control" id="guardianEmail" />
+                        <span asp-validation-for="GuardianEmail" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="guardianOccupation" class="form-label">Guardian Occupation</label>
+                        <input asp-for="GuardianOccupation" class="form-control" id="guardianOccupation" />
+                        <span asp-validation-for="GuardianOccupation" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Additional Information Card -->
+        <div class="card mb-3">
+            <div class="card-header bg-secondary text-white">
+                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Additional Information</h5>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="religion" class="form-label">Religion</label>
+                        <select asp-for="Religion" class="form-select" id="religion">
+                            <option value="">Select Religion</option>
+                            <option value="Christianity">Christianity</option>
+                            <option value="Islam">Islam</option>
+                            <option value="Traditional">Traditional</option>
+                            <option value="Buddhism">Buddhism</option>
+                            <option value="Hinduism">Hinduism</option>
+                            <option value="Judaism">Judaism</option>
+                            <option value="Other">Other</option>
+                            <option value="None">Prefer not to say</option>
+                        </select>
+                        <span asp-validation-for="Religion" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="denomination" class="form-label">Denomination</label>
+                        <input asp-for="Denomination" class="form-control" id="denomination" />
+                        <span asp-validation-for="Denomination" class="text-danger"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="card">
+            <div class="card-body">
+                <div class="d-flex justify-content-between">
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="fas fa-times me-2"></i>Cancel
+                    </a>
+                    <button type="submit" class="btn btn-primary" id="submitBtn">
+                        <i class="fas fa-save me-2"></i>Create Student
+                    </button>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        $(document).ready(function() {
+            // Form validation
+            $('#createStudentForm').on('submit', function(e) {
+                if (!this.checkValidity()) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                }
+                $(this).addClass('was-validated');
+            });
+
+            // Real-time validation feedback
+            $('input, select, textarea').on('blur', function() {
+                if ($(this).is(':invalid')) {
+                    $(this).addClass('is-invalid');
+                } else {
+                    $(this).removeClass('is-invalid');
+                    if ($(this).val() !== '') {
+                        $(this).addClass('is-valid');
+                    }
+                }
+            });
+
+            // Set max date for date of birth (today)
+            var today = new Date().toISOString().split('T')[0];
+            $('#dateOfBirth').attr('max', today);
+
+            // Clear validation on input
+            $('input, select, textarea').on('input change', function() {
+                if ($(this).val() !== '') {
+                    $(this).removeClass('is-invalid');
+                }
+            });
+        });
+    </script>
+}

@@ -1,0 +1,382 @@
+@model FeeManagerApplication.Finance.BillSchedulling.DTOs.BillScheduleFormViewModel
+
+@{
+    ViewData["Title"] = "Fee Scheduler";
+}
+
+<!-- Breadcrumb Navigation -->
+<nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item">
+            <a href="@Url.Action("Dashboard", "BillSchedule")" class="text-decoration-none">
+                <i class="fas fa-tachometer-alt me-1"></i>Billing Dashboard
+            </a>
+        </li>
+        <li class="breadcrumb-item active" aria-current="page">Fee Scheduler</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-calendar-plus"></i> Fee Scheduler
+                </h4>
+                <small class="text-muted">Schedule fees for multiple students by grade</small>
+            </div>
+            <div class="card-body">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show" role="alert">
+                        <i class="fas fa-check-circle"></i> @TempData["SuccessMessage"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                        <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                <div class="row">
+                    <!-- Left Panel - Bill Item Entry -->
+                    <div class="col-md-8">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header bg-primary text-white">
+                                <h6 class="mb-0"><i class="fas fa-file-invoice"></i> Add Bill Items</h6>
+                            </div>
+                            <div class="card-body">
+                                <form asp-action="MoveBillItem" method="post">
+                                    <input type="hidden" asp-for="SessionId" />
+                                    
+                                    <!-- Bill Item Selection -->
+                                    <div class="mb-3">
+                                        <label class="form-label">
+                                            <i class="fas fa-list"></i> Bill Item <span class="text-danger">*</span>
+                                        </label>
+                                        <select asp-for="SelectedBillItemId" class="form-select" asp-items="ViewBag.BillItems">
+                                            <option value="">-- Select Bill Item --</option>
+                                        </select>
+                                    </div>
+
+                                    <div class="row">
+                                        <!-- Bill Code (Read-only) -->
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-code"></i> Bill Code
+                                            </label>
+                                            <input asp-for="BillCode" class="form-control" readonly 
+                                                   style="background-color: #f8f9fa;" />
+                                        </div>
+
+                                        <!-- Bill Name (Read-only) -->
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-tag"></i> Bill Name
+                                            </label>
+                                            <input asp-for="BillName" class="form-control" readonly 
+                                                   style="background-color: #f8f9fa;" />
+                                        </div>
+
+                                        <!-- Amount -->
+                                        <div class="col-md-4 mb-3">
+                                            <label class="form-label">
+                                                <i class="fas fa-money-bill"></i> Amount <span class="text-danger">*</span>
+                                            </label>
+                                            <div class="input-group">
+                                                <span class="input-group-text">@await ViewContext.GetCurrencySymbolAsync()</span>
+                                                <input asp-for="Amount" class="form-control" type="number" 
+                                                       step="0.01" min="0.01" placeholder="0.00" />
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Move Button -->
+                                    <div class="text-end">
+                                        <button type="submit" class="btn btn-success">
+                                            <i class="fas fa-arrow-right"></i> Move to Schedule
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Temporary Schedule Grid -->
+                        <div class="card border-0 shadow-sm mt-3">
+                            <div class="card-header bg-info text-white">
+                                <h6 class="mb-0"><i class="fas fa-list-ul"></i> Items to Schedule (@Model.TempScheduleItems.Count items)</h6>
+                            </div>
+                            <div class="card-body p-0">
+                                @if (Model.TempScheduleItems.Any())
+                                {
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0">
+                                            <thead class="table-light">
+                                                <tr>
+                                                    <th>Bill Code</th>
+                                                    <th>Bill Name</th>
+                                                    <th class="text-center">Priority</th>
+                                                    <th class="text-end">Amount</th>
+                                                    <th class="text-center">Action</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                @foreach (var item in Model.TempScheduleItems)
+                                                {
+                                                    <tr>
+                                                        <td><strong>@item.BillCode</strong></td>
+                                                        <td>@item.BillName</td>
+                                                        <td class="text-center">@item.AllocationPriority</td>
+                                                        <td class="text-end">
+                                                            <strong class="text-success">@await ViewContext.FormatCurrencyAsync(item.Amount)</strong>
+                                                        </td>
+                                                        <td class="text-center">
+                                                            <form asp-action="RemoveItem" method="post" class="d-inline">
+                                                                <input type="hidden" name="billItemId" value="@item.BillItemId" />
+                                                                <input type="hidden" name="sessionId" value="@Model.SessionId" />
+                                                                <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                                                        onclick="return confirm('Remove this item?')">
+                                                                    <i class="fas fa-trash"></i>
+                                                                </button>
+                                                            </form>
+                                                        </td>
+                                                    </tr>
+                                                }
+                                            </tbody>
+                                            <tfoot class="table-light">
+                                                <tr>
+                                                    <th colspan="2">Total</th>
+                                                    <th></th>
+                                                    <th class="text-end">
+                                                        <strong class="text-primary">@await ViewContext.FormatCurrencyAsync(Model.TempScheduleItems.Sum(i => i.Amount))</strong>
+                                                    </th>
+                                                    <th></th>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                }
+                                else
+                                {
+                                    <div class="text-center py-4 text-muted">
+                                        <i class="fas fa-inbox fa-2x mb-2"></i>
+                                        <p>No items added yet. Select a bill item and click "Move to Schedule".</p>
+                                    </div>
+                                }
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Panel - Grade Selection -->
+                    <div class="col-md-4">
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-header bg-warning text-dark">
+                                <h6 class="mb-0"><i class="fas fa-graduation-cap"></i> Target Grades</h6>
+                            </div>
+                            <div class="card-body">
+                                <form asp-action="ScheduleFees" method="post">
+                                    <input type="hidden" asp-for="SessionId" />
+                                    
+                                    <div class="mb-3">
+                                        <label class="form-label">Select Grades <span class="text-danger">*</span></label>
+                                        <div class="border rounded p-2" style="max-height: 300px; overflow-y: auto; background-color: #f8f9fa;">
+                                            @if (ViewBag.Grades != null)
+                                            {
+                                                @foreach (var grade in (List<SelectListItem>)ViewBag.Grades)
+                                                {
+                                                    <div class="form-check mb-1">
+                                                        <input class="form-check-input" type="checkbox" 
+                                                               name="SelectedGradeIds" value="@grade.Value" 
+                                                               id="grade_@grade.Value"
+                                                               @(Model.SelectedGradeIds.Contains(Guid.Parse(grade.Value)) ? "checked" : "")>
+                                                        <label class="form-check-label" for="grade_@grade.Value">
+                                                            @grade.Text
+                                                        </label>
+                                                    </div>
+                                                }
+                                            }
+                                        </div>
+                                        <div class="form-text">Select one or more grades to schedule fees for.</div>
+                                    </div>
+
+                                    <!-- Grade Selection Buttons -->
+                                    <div class="mb-3">
+                                        <button type="button" class="btn btn-sm btn-outline-primary me-1" onclick="selectAllGrades()">
+                                            <i class="fas fa-check-double"></i> Select All
+                                        </button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="deselectAllGrades()">
+                                            <i class="fas fa-times"></i> Clear All
+                                        </button>
+                                    </div>
+
+                                    <!-- Schedule Fees Button -->
+                                    <div class="d-grid">
+                                        <button type="submit" class="btn btn-warning btn-lg" 
+                                                @(Model.TempScheduleItems.Any() ? "" : "disabled")>
+                                            <i class="fas fa-calendar-check"></i> Schedule Fees
+                                        </button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Summary Card -->
+                        @if (Model.TempScheduleItems.Any())
+                        {
+                            <div class="card border-0 shadow-sm mt-3">
+                                <div class="card-header bg-secondary text-white">
+                                    <h6 class="mb-0"><i class="fas fa-info-circle"></i> Summary</h6>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row text-center">
+                                        <div class="col-6">
+                                            <div class="border-end">
+                                                <h4 class="text-primary mb-0">@Model.TempScheduleItems.Count</h4>
+                                                <small class="text-muted">Bill Items</small>
+                                            </div>
+                                        </div>
+                                        <div class="col-6">
+                                            <h4 class="text-success mb-0">@await ViewContext.FormatCurrencyAsync(Model.TempScheduleItems.Sum(i => i.Amount), false)</h4>
+                                            <small class="text-muted">Total Amount</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Load bill item details when selection changes (equivalent to VBA tbBillName_AfterUpdate)
+        function loadBillItemDetails(billItemId) {
+            console.log('Loading bill item details for ID:', billItemId);
+            
+            if (!billItemId) {
+                console.log('Clearing fields - no bill item selected');
+                $('input[name="BillCode"]').val('');
+                $('input[name="BillName"]').val('');
+                return;
+            }
+
+            // Make AJAX call to get bill item details
+            var url = '@Url.Action("GetBillItemDetails", "FeeScheduler")';
+            console.log('Making AJAX call to:', url, 'with billItemId:', billItemId);
+            
+            $.ajax({
+                url: url,
+                type: 'GET',
+                data: { billItemId: billItemId },
+                dataType: 'json',
+                success: function(data) {
+                    console.log('AJAX Success - Received data:', data);
+                    if (data.success) {
+                        $('input[name="BillCode"]').val(data.billCode || '');
+                        $('input[name="BillName"]').val(data.billName || '');
+                        console.log('Updated fields - BillCode:', data.billCode, 'BillName:', data.billName);
+                        
+                        // Focus on amount field for user convenience
+                        setTimeout(function() {
+                            $('input[name="Amount"]').focus();
+                        }, 100);
+                    } else {
+                        console.error('Server returned error:', data.message);
+                        alert('Error loading bill item details: ' + (data.message || 'Unknown error'));
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('AJAX Error - Status:', status, 'Error:', error, 'Response:', xhr.responseText);
+                    alert('Failed to load bill item details. Please try again.');
+                }
+            });
+        }
+
+        // Grade selection helper functions
+        function selectAllGrades() {
+            $('input[name="SelectedGradeIds"]').prop('checked', true);
+        }
+
+        function deselectAllGrades() {
+            $('input[name="SelectedGradeIds"]').prop('checked', false);
+        }
+
+        // Auto-focus amount field when bill item is selected
+        $(document).ready(function() {
+            // Set up change event handler for bill item dropdown
+            $('select[name="SelectedBillItemId"]').change(function() {
+                var billItemId = $(this).val();
+                var selectedText = $(this).find('option:selected').text();
+                console.log('Dropdown changed - Value:', billItemId, 'Text:', selectedText);
+                
+                // Call the loadBillItemDetails function
+                loadBillItemDetails(billItemId);
+            });
+
+            // Handle Enter key in amount field to trigger move
+            $('input[name="Amount"]').keypress(function(e) {
+                if (e.which === 13) { // Enter key
+                    $('form[action*="MoveBillItem"]').submit();
+                }
+            });
+
+            // Clear amount field when it receives focus or is clicked
+            $('input[name="Amount"]').on('focus click', function() {
+                $(this).val('');
+            });
+
+            // Log initial dropdown state
+            var initialValue = $('select[name="SelectedBillItemId"]').val();
+            var initialText = $('select[name="SelectedBillItemId"]').find('option:selected').text();
+            console.log('Initial dropdown state - Value:', initialValue, 'Text:', initialText);
+            
+            // Load bill item details if there's already a selected value
+            if (initialValue && initialValue !== '') {
+                console.log('Loading details for initial selection:', initialValue);
+                loadBillItemDetails(initialValue);
+            }
+        });
+
+        // Clear form after successful move (this will be triggered by TempData success message)
+        @if (TempData["SuccessMessage"] != null && TempData["SuccessMessage"]?.ToString()?.Contains("added to schedule") == true)
+        {
+            <text>
+            // Clear the form fields after successful move
+            setTimeout(function() {
+                $('select[name="SelectedBillItemId"]').val('').trigger('change');
+                $('input[name="BillCode"]').val('');
+                $('input[name="BillName"]').val('');
+                $('input[name="Amount"]').val('');
+            }, 100);
+            </text>
+        }
+    </script>
+}
+
+@section Styles {
+    <style>
+        .form-check-input:checked {
+            background-color: #28a745;
+            border-color: #28a745;
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: rgba(0, 123, 255, 0.1);
+        }
+        
+        .card {
+            border-radius: 0.5rem;
+        }
+        
+        .border-0 {
+            border: none !important;
+        }
+    </style>
+}

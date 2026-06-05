@@ -1,0 +1,218 @@
+@model FeeManagerWeb.Models.AuditLogViewModel
+
+@{
+    ViewData["Title"] = "System Logs";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2><i class="fas fa-list-alt text-info"></i> System Logs</h2>
+                    <p class="text-muted">Monitor system activities and audit trails</p>
+                </div>
+                <div>
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <!-- Filters -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-filter"></i> Filter Logs</h5>
+                </div>
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-3">
+                            <label class="form-label">Date Range</label>
+                            <select name="dateRange" class="form-control">
+                                <option value="today">Today</option>
+                                <option value="week">This Week</option>
+                                <option value="month" selected>This Month</option>
+                                <option value="quarter">This Quarter</option>
+                                <option value="year">This Year</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label">Log Level</label>
+                            <select name="level" class="form-control">
+                                <option value="">All Levels</option>
+                                <option value="info">Information</option>
+                                <option value="warning">Warning</option>
+                                <option value="error">Error</option>
+                                <option value="critical">Critical</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Search</label>
+                            <input type="text" name="search" class="form-control" placeholder="Search logs..." />
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <button type="submit" class="btn btn-primary d-block w-100">
+                                <i class="fas fa-search"></i> Filter
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Logs Table -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-table"></i> System Audit Logs</h5>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-outline-primary btn-sm">
+                            <i class="fas fa-download"></i> Export
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm">
+                            <i class="fas fa-sync-alt"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    @if (Model.Logs.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Timestamp</th>
+                                        <th>User</th>
+                                        <th>Action</th>
+                                        <th>Details</th>
+                                        <th>IP Address</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var log in Model.Logs)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <small class="text-muted">
+                                                    @log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")
+                                                </small>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-info">@log.User</span>
+                                            </td>
+                                            <td>
+                                                <span class="fw-bold">@log.Action</span>
+                                            </td>
+                                            <td>
+                                                <span class="text-truncate d-inline-block" style="max-width: 200px;" title="@log.Details">
+                                                    @log.Details
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <code>@log.IpAddress</code>
+                                            </td>
+                                            <td>
+                                                <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#logDetailModal" 
+                                                        data-timestamp="@log.Timestamp" data-user="@log.User" data-action="@log.Action" 
+                                                        data-details="@log.Details" data-ip="@log.IpAddress">
+                                                    <i class="fas fa-eye"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Pagination -->
+                        <nav aria-label="Log pagination">
+                            <ul class="pagination justify-content-center">
+                                <li class="page-item @(Model.CurrentPage <= 1 ? "disabled" : "")">
+                                    <a class="page-link" href="?page=@(Model.CurrentPage - 1)">Previous</a>
+                                </li>
+                                @for (int i = Math.Max(1, Model.CurrentPage - 2); i <= Math.Min(Model.CurrentPage + 2, (Model.TotalLogs + Model.PageSize - 1) / Model.PageSize); i++)
+                                {
+                                    <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                                        <a class="page-link" href="?page=@i">@i</a>
+                                    </li>
+                                }
+                                <li class="page-item @(Model.CurrentPage >= (Model.TotalLogs + Model.PageSize - 1) / Model.PageSize ? "disabled" : "")">
+                                    <a class="page-link" href="?page=@(Model.CurrentPage + 1)">Next</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-info-circle fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No system logs available</h5>
+                            <p class="text-muted">System logs will appear here once activities are logged.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Log Detail Modal -->
+<div class="modal fade" id="logDetailModal" tabindex="-1" aria-labelledby="logDetailModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="logDetailModalLabel">
+                    <i class="fas fa-info-circle"></i> Log Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-sm-3 fw-bold">Timestamp:</div>
+                    <div class="col-sm-9" id="modalTimestamp"></div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-sm-3 fw-bold">User:</div>
+                    <div class="col-sm-9" id="modalUser"></div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-sm-3 fw-bold">Action:</div>
+                    <div class="col-sm-9" id="modalAction"></div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-sm-3 fw-bold">IP Address:</div>
+                    <div class="col-sm-9" id="modalIp"></div>
+                </div>
+                <hr>
+                <div class="row">
+                    <div class="col-sm-3 fw-bold">Details:</div>
+                    <div class="col-sm-9">
+                        <pre id="modalDetails" class="bg-light p-2 rounded"></pre>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const logDetailModal = document.getElementById('logDetailModal');
+            logDetailModal.addEventListener('show.bs.modal', function(event) {
+                const button = event.relatedTarget;
+                document.getElementById('modalTimestamp').textContent = button.getAttribute('data-timestamp');
+                document.getElementById('modalUser').textContent = button.getAttribute('data-user');
+                document.getElementById('modalAction').textContent = button.getAttribute('data-action');
+                document.getElementById('modalIp').textContent = button.getAttribute('data-ip');
+                document.getElementById('modalDetails').textContent = button.getAttribute('data-details');
+            });
+        });
+    </script>
+}

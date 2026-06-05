@@ -1,0 +1,356 @@
+@model FeeManagerWeb.Controllers.BillScheduleDashboardViewModel
+
+@{
+    ViewData["Title"] = "Billing Dashboard";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-chart-bar"></i> Billing Dashboard</h2>
+    <div>
+        <a href="/FeeScheduler" class="btn btn-success me-2">
+            <i class="fas fa-calendar-plus"></i> Use Fee Scheduler
+        </a>
+        <a asp-action="Index" class="btn btn-primary">
+            <i class="fas fa-list"></i> View All Schedules
+        </a>
+    </div>
+</div>
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-circle"></i> @TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
+}
+
+<!-- Quick Navigation -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-primary text-white py-2">
+                <h6 class="mb-0"><i class="fas fa-tachometer-alt me-2"></i>Billing Management</h6>
+            </div>
+            <div class="card-body py-3">
+                <div class="row g-2">
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <a asp-controller="BillItem" asp-action="Index" class="btn btn-outline-primary w-100 d-flex flex-column align-items-center py-4">
+                            <i class="fas fa-file-invoice fa-lg mb-2"></i>
+                            <span class="small">Manage Bill Items</span>
+                        </a>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <a asp-action="Index" class="btn btn-outline-info w-100 d-flex flex-column align-items-center py-4">
+                            <i class="fas fa-calendar-alt fa-lg mb-2"></i>
+                            <span class="small">Manage Schedules</span>
+                        </a>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <a asp-controller="FeeScheduler" asp-action="Index" class="btn btn-outline-success w-100 d-flex flex-column align-items-center py-4">
+                            <i class="fas fa-calculator fa-lg mb-2"></i>
+                            <span class="small">Fee Scheduler</span>
+                        </a>
+                    </div>
+                    <div class="col-12 col-md-6 col-lg-3">
+                        <a href="@Url.Action("AssignBillToClass", "StudentAccount")" class="btn btn-outline-warning w-100 d-flex flex-column align-items-center py-4">
+                            <i class="fas fa-file-invoice-dollar fa-lg mb-2"></i>
+                            <span class="small">Apply Scheduled Bills</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Term Selector -->
+<div class="row mb-3">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header bg-info text-white py-2">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Academic Term Filter</h6>
+                    <small class="text-light">Displaying data for: <strong>@Model.SelectedTermName</strong></small>
+                </div>
+            </div>
+            <div class="card-body py-3">
+                <form method="get" asp-action="Dashboard" id="termFilterForm">
+                    <div class="row">
+                        <div class="col-12">
+                            <label for="selectedTermId" class="form-label">Select Academic Term:</label>
+                            <select name="selectedTermId" id="selectedTermId" class="form-select" onchange="document.getElementById('termFilterForm').submit();">
+                                @foreach (var term in Model.AvailableTerms)
+                                {
+                                    if (term.TermId == Model.SelectedTermId)
+                                    {
+                                        <option value="@term.TermId" selected>@term.TermName</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@term.TermId">@term.TermName</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-3">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title mb-1">@Model.TotalSchedules</h5>
+                        <p class="card-text mb-0 small">Total Schedules</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-calendar-alt fa-lg"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title mb-1">@Model.ActiveSchedules</h5>
+                        <p class="card-text mb-0 small">Active Schedules</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-check-circle fa-lg"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title mb-1">@Model.OverdueSchedules</h5>
+                        <p class="card-text mb-0 small">Overdue Schedules</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-exclamation-triangle fa-lg"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body py-3">
+                <div class="d-flex justify-content-between">
+                    <div>
+                        <h5 class="card-title mb-1">@Html.FormatCurrency(Model.TotalAmount)</h5>
+                        <p class="card-text mb-0 small">Total Amount</p>
+                    </div>
+                    <div class="align-self-center">
+                        <i class="fas fa-money-bill fa-lg"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <!-- Schedules by Grade -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-graduation-cap"></i> Schedules by Grade
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.SchedulesByGrade.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Grade</th>
+                                    <th class="text-center">Count</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var grade in Model.SchedulesByGrade.OrderByDescending(g => g.ScheduleCount))
+                                {
+                                    <tr>
+                                        <td>@grade.GradeName</td>
+                                        <td class="text-center">
+                                            <span class="badge bg-secondary">@grade.ScheduleCount</span>
+                                        </td>
+                                        <td class="text-end">@Html.FormatCurrency(grade.TotalAmount)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">No grade data available.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Schedules by Bill Item -->
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-file-invoice"></i> Schedules by Bill Item
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.SchedulesByBillItem.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Bill Item</th>
+                                    <th class="text-center">Count</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var item in Model.SchedulesByBillItem.OrderByDescending(b => b.ScheduleCount))
+                                {
+                                    <tr>
+                                        <td>@item.BillItemName</td>
+                                        <td class="text-center">
+                                            <span class="badge bg-secondary">@item.ScheduleCount</span>
+                                        </td>
+                                        <td class="text-end">@Html.FormatCurrency(item.TotalAmount)</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+                else
+                {
+                    <p class="text-muted mb-0">No bill item data available.</p>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Schedules -->
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="card-title mb-0">
+                    <i class="fas fa-clock"></i> Recent Schedules
+                </h5>
+            </div>
+            <div class="card-body">
+                @if (Model.RecentSchedules.Any())
+                {
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Bill Item</th>
+                                    <th>Grade</th>
+                                    <th>Amount</th>
+                                    <th>Academic Term</th>
+                                    <th>Description</th>
+                                    <th class="text-center">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var schedule in Model.RecentSchedules)
+                                {
+                                    <tr>
+                                        <td>
+                                            <strong>@schedule.BillCode</strong>
+                                            @if (!string.IsNullOrEmpty(schedule.BillName))
+                                            {
+                                                <br><small class="text-muted">@schedule.BillName</small>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(schedule.GradeName))
+                                            {
+                                                <span class="badge bg-info">@schedule.GradeName</span>
+                                            }
+                                            else
+                                            {
+                                                <em class="text-muted">All Grades</em>
+                                            }
+                                        </td>
+                                        <td><strong class="text-success">@Html.FormatCurrency(schedule.Amount)</strong></td>
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(schedule.AcademicTermName))
+                                            {
+                                                <span class="badge bg-primary">@schedule.AcademicTermName</span>
+                                            }
+                                            else
+                                            {
+                                                <em class="text-muted">Not specified</em>
+                                            }
+                                        </td>
+                                        <td>
+                                            @if (!string.IsNullOrEmpty(schedule.Description))
+                                            {
+                                                @schedule.Description
+                                            }
+                                            else
+                                            {
+                                                <em class="text-muted">No description</em>
+                                            }
+                                        </td>
+                                        <td class="text-center">
+                                            <div class="btn-group" role="group">
+                                                <a asp-action="Details" asp-route-id="@schedule.Id" 
+                                                   class="btn btn-sm btn-outline-info" title="View Details">
+                                                    <i class="fas fa-eye"></i>
+                                                </a>
+                                                <a asp-action="Edit" asp-route-id="@schedule.Id" 
+                                                   class="btn btn-sm btn-outline-primary" title="Edit">
+                                                    <i class="fas fa-edit"></i>
+                                                </a>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="text-center mt-3">
+                        <a asp-action="Index" class="btn btn-outline-primary">
+                            <i class="fas fa-list"></i> View All Schedules
+                        </a>
+                    </div>
+                }
+                else
+                {
+                    <div class="text-center py-4">
+                        <i class="fas fa-calendar-times fa-2x text-muted mb-3"></i>
+                        <p class="text-muted">No recent schedules found.</p>
+                        <a href="/FeeScheduler" class="btn btn-success">
+                            <i class="fas fa-calendar-plus"></i> Use Fee Scheduler
+                        </a>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,161 @@
+@model FeeManagerApplication.Examinations.DTOs.ScoreSheetDetailDTO
+@using FeeManagerApplication.Examinations.DTOs
+@{
+    ViewData["Title"] = $"Enter Scores — {Model.SubjectName}";
+    var gradeId = (Guid)ViewBag.GradeId;
+    var subjectId = (Guid)ViewBag.SubjectId;
+    var termId = (Guid)ViewBag.TermId;
+    bool isLocked = Model.Status == 3;
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2><i class="fas fa-pen me-2"></i>@Model.SubjectName</h2>
+            <p class="text-muted mb-0">@Model.GradeName &nbsp;|&nbsp; <span class="badge bg-@(Model.Status == 3 ? "success" : Model.Status == 2 ? "warning" : "secondary")">@Model.StatusName</span></p>
+        </div>
+        <div>
+            <a asp-action="Index" asp-route-gradeId="@gradeId" asp-route-termId="@termId"
+               class="btn btn-outline-secondary me-1">
+                <i class="fas fa-arrow-left me-1"></i> Back
+            </a>
+            @if (!isLocked && Model.Status == 1)
+            {
+                <form asp-action="Submit" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="gradeId" value="@gradeId" />
+                    <input type="hidden" name="subjectId" value="@subjectId" />
+                    <input type="hidden" name="termId" value="@termId" />
+                    <button type="submit" class="btn btn-warning"
+                            onclick="return confirm('Submit this score sheet for review? You can no longer edit after submission.')">
+                        <i class="fas fa-paper-plane me-1"></i> Submit Sheet
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    <form asp-action="SaveScores" method="post">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="gradeId" value="@gradeId" />
+        <input type="hidden" name="subjectId" value="@subjectId" />
+        <input type="hidden" name="termId" value="@termId" />
+
+        <div class="card shadow-sm">
+            <div class="card-body p-0">
+                <table class="table table-bordered mb-0 align-middle">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>#</th>
+                            <th>Student</th>
+                            <th>Student No.</th>
+                            @if (!Model.HasComponents)
+                            {
+                                <th class="text-center">Class Score<br /><small class="text-muted fw-normal">(max @Model.ClassScoreMaxMark)</small></th>
+                                <th class="text-center">Exam Score<br /><small class="text-muted fw-normal">(max @Model.ExamScoreMaxMark)</small></th>
+                            }
+                            else
+                            {
+                                foreach (var comp in Model.ComponentDefs)
+                                {
+                                    <th class="text-center">@comp.Name<br /><small class="text-muted fw-normal">(max @comp.MaxMark)</small></th>
+                                }
+                            }
+                            <th class="text-center">Total</th>
+                            <th class="text-center">Grade</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < Model.Scores.Count; i++)
+                        {
+                            var s = Model.Scores[i];
+                            <tr>
+                                <td class="text-muted">@(i + 1)</td>
+                                <td>@s.StudentName</td>
+                                <td>@s.StudentNumber</td>
+                                <input type="hidden" name="scores[@i].StudentId" value="@s.StudentId" />
+
+                                @if (!Model.HasComponents)
+                                {
+                                    <td>
+                                        @if (!isLocked)
+                                        {
+                                            <input type="number" name="scores[@i].ClassScore" step="0.1"
+                                                   min="0" max="@Model.ClassScoreMaxMark"
+                                                   value="@s.ClassScore"
+                                                   class="form-control form-control-sm text-center" />
+                                        }
+                                        else
+                                        {
+                                            <span>@(s.ClassScore?.ToString("0.0") ?? "—")</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @if (!isLocked)
+                                        {
+                                            <input type="number" name="scores[@i].ExamScore" step="0.1"
+                                                   min="0" max="@Model.ExamScoreMaxMark"
+                                                   value="@s.ExamScore"
+                                                   class="form-control form-control-sm text-center" />
+                                        }
+                                        else
+                                        {
+                                            <span>@(s.ExamScore?.ToString("0.0") ?? "—")</span>
+                                        }
+                                    </td>
+                                }
+                                else
+                                {
+                                    @for (int c = 0; c < Model.ComponentDefs.Count; c++)
+                                    {
+                                        var compDef = Model.ComponentDefs[c];
+                                        var entry = s.ComponentEntries.FirstOrDefault(e => e.ComponentDefinitionId == compDef.Id);
+                                        <input type="hidden" name="scores[@i].Components[@c].ComponentDefinitionId" value="@compDef.Id" />
+                                        <td>
+                                            @if (!isLocked)
+                                            {
+                                                <input type="number" name="scores[@i].Components[@c].RawScore" step="0.1"
+                                                       min="0" max="@compDef.MaxMark"
+                                                       value="@entry?.RawScore"
+                                                       class="form-control form-control-sm text-center" />
+                                            }
+                                            else
+                                            {
+                                                <span>@(entry?.RawScore.ToString("0.0") ?? "—")</span>
+                                            }
+                                        </td>
+                                    }
+                                }
+
+                                <td class="text-center fw-bold">@(s.Total?.ToString("0.0") ?? "—")</td>
+                                <td class="text-center">
+                                    <span class="badge bg-primary">@(s.GradeLetter ?? "—")</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        @if (!isLocked)
+        {
+            <div class="mt-3 d-flex justify-content-end">
+                <button type="submit" class="btn btn-primary px-4">
+                    <i class="fas fa-save me-1"></i> Save Scores
+                </button>
+            </div>
+        }
+    </form>
+</div>

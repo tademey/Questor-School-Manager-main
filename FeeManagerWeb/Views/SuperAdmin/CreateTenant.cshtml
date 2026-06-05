@@ -1,0 +1,157 @@
+@model FeeManagerWeb.Models.CreateTenantViewModel
+@{
+    ViewData["Title"] = "Create New Tenant";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Notifications -->
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0 text-primary">
+                        <i class="fas fa-plus-circle me-2"></i>Create New Tenant
+                    </h1>
+                    <p class="text-muted mb-0">Set up a new tenant organization in the system</p>
+                </div>
+                <a href="@Url.Action("Tenants", "SuperAdmin")" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Tenants
+                </a>
+            </div>
+
+            <!-- Form Card -->
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-school me-2"></i>School Information
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="CreateTenant" method="post">
+                        @Html.AntiForgeryToken()
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="Name" class="form-label"></label>
+                                    <input asp-for="Name" class="form-control" placeholder="Excellence Academy" required />
+                                    <span asp-validation-for="Name" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="ContactEmail" class="form-label"></label>
+                                    <input asp-for="ContactEmail" type="email" class="form-control" placeholder="info@excellenceacademy.edu.gh" required />
+                                    <span asp-validation-for="ContactEmail" class="text-danger"></span>
+                                    <div class="form-text">Used as the school and tenant contact email.</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="Address" class="form-label"></label>
+                                    <input asp-for="Address" class="form-control" placeholder="GA-123-4567" />
+                                    <span asp-validation-for="Address" class="text-danger"></span>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="PostalCode" class="form-label"></label>
+                                    <input asp-for="PostalCode" class="form-control" placeholder="Postal address or P.O. Box" />
+                                    <span asp-validation-for="PostalCode" class="text-danger"></span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Initial Tenant Admin -->
+                        <hr />
+                        <div class="mb-3">
+                            <h5 class="mb-3"><i class="fas fa-user-shield me-2"></i>Initial Tenant Administrator</h5>
+                            <p class="text-muted small mb-3">Provide details for the first administrator of this tenant. They will receive TenantAdmin role automatically.</p>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label asp-for="AdminFirstName" class="form-label"><i class="fas fa-user me-1"></i>First Name *</label>
+                                        <input asp-for="AdminFirstName" class="form-control" required />
+                                        <span asp-validation-for="AdminFirstName" class="text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label asp-for="AdminLastName" class="form-label"><i class="fas fa-user me-1"></i>Last Name *</label>
+                                        <input asp-for="AdminLastName" class="form-control" required />
+                                        <span asp-validation-for="AdminLastName" class="text-danger"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label asp-for="AdminEmail" class="form-label"><i class="fas fa-envelope me-1"></i>Email *</label>
+                                        <input asp-for="AdminEmail" type="email" class="form-control" required />
+                                        <span asp-validation-for="AdminEmail" class="text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label asp-for="AdminEmployeeNumber" class="form-label"><i class="fas fa-id-badge me-1"></i>Employee #</label>
+                                        <input asp-for="AdminEmployeeNumber" class="form-control" />
+                                        <span asp-validation-for="AdminEmployeeNumber" class="text-danger"></span>
+                                    </div>
+                                </div>
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label asp-for="AdminPassword" class="form-label"><i class="fas fa-key me-1"></i>Password *</label>
+                                        <input asp-for="AdminPassword" type="password" class="form-control" required />
+                                        <span asp-validation-for="AdminPassword" class="text-danger"></span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-3">
+                                    <div class="mb-3">
+                                        <label asp-for="AdminConfirmPassword" class="form-label"><i class="fas fa-key me-1"></i>Confirm Password *</label>
+                                        <input asp-for="AdminConfirmPassword" type="password" class="form-control" required />
+                                        <span asp-validation-for="AdminConfirmPassword" class="text-danger"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="@Url.Action("Tenants", "SuperAdmin")" class="btn btn-outline-secondary">
+                                <i class="fas fa-times me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-plus me-1"></i>Create Tenant
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+    </script>
+    
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

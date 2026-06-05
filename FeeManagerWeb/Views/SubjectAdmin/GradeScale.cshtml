@@ -1,0 +1,103 @@
+@model FeeManagerApplication.Examinations.DTOs.GradeScaleDTO?
+@using FeeManagerApplication.Examinations.DTOs
+@{
+    ViewData["Title"] = "Grade Scale";
+    int levelGroup = (int)ViewBag.LevelGroup;
+    string levelName = levelGroup switch { 1 => "Preschool / Primary", 3 => "SHS", _ => "JHS" };
+    var bands = Model?.Bands ?? new List<GradeScaleBandDTO>();
+}
+
+<div class="container mt-4" style="max-width: 800px;">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2><i class="fas fa-chart-bar me-2"></i>Grade Scale</h2>
+            <p class="text-muted mb-0">@levelName</p>
+        </div>
+        <div class="d-flex gap-2">
+            @foreach (var lg in new[] { (1, "Primary"), (2, "JHS"), (3, "SHS") })
+            {
+                <a asp-action="GradeScale" asp-route-levelGroup="@lg.Item1"
+                   class="btn btn-sm @(levelGroup == lg.Item1 ? "btn-primary" : "btn-outline-secondary")">
+                    @lg.Item2
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form asp-action="SaveGradeScale" method="post" id="scaleForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="levelGroup" value="@levelGroup" />
+
+                <table class="table table-bordered" id="bandsTable">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Sort</th>
+                            <th>Lower Bound</th>
+                            <th>Upper Bound</th>
+                            <th>Grade Letter</th>
+                            <th>Remarks</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @for (int i = 0; i < bands.Count; i++)
+                        {
+                            var b = bands[i];
+                            <tr>
+                                <td><input type="number" name="bands[@i].SortOrder" value="@b.SortOrder" class="form-control form-control-sm" style="width:60px" /></td>
+                                <td><input type="number" name="bands[@i].LowerBound" value="@b.LowerBound" step="0.01" class="form-control form-control-sm" /></td>
+                                <td><input type="number" name="bands[@i].UpperBound" value="@b.UpperBound" step="0.01" class="form-control form-control-sm" /></td>
+                                <td><input type="text" name="bands[@i].GradeLetter" value="@b.GradeLetter" maxlength="5" class="form-control form-control-sm" style="width:80px" /></td>
+                                <td><input type="text" name="bands[@i].Remarks" value="@b.Remarks" class="form-control form-control-sm" /></td>
+                                <td><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="fas fa-times"></i></button></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <button type="button" class="btn btn-outline-success btn-sm" id="addRow">
+                        <i class="fas fa-plus me-1"></i> Add Band
+                    </button>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="fas fa-save me-1"></i> Save Scale
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    let rowCount = @bands.Count;
+
+    document.getElementById('addRow').addEventListener('click', function () {
+        const tbody = document.querySelector('#bandsTable tbody');
+        const i = rowCount++;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td><input type="number" name="bands[${i}].SortOrder" value="${i + 1}" class="form-control form-control-sm" style="width:60px" /></td>
+            <td><input type="number" name="bands[${i}].LowerBound" step="0.01" class="form-control form-control-sm" /></td>
+            <td><input type="number" name="bands[${i}].UpperBound" step="0.01" class="form-control form-control-sm" /></td>
+            <td><input type="text" name="bands[${i}].GradeLetter" maxlength="5" class="form-control form-control-sm" style="width:80px" /></td>
+            <td><input type="text" name="bands[${i}].Remarks" class="form-control form-control-sm" /></td>
+            <td><button type="button" class="btn btn-sm btn-outline-danger remove-row"><i class="fas fa-times"></i></button></td>`;
+        tbody.appendChild(tr);
+    });
+
+    document.querySelector('#bandsTable').addEventListener('click', function (e) {
+        if (e.target.closest('.remove-row')) {
+            e.target.closest('tr').remove();
+        }
+    });
+</script>
+}

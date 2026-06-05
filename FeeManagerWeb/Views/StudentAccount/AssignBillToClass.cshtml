@@ -1,0 +1,280 @@
+@model FeeManagerApplication.Finance.DTOs.AssignBillsToClassesDTO
+
+@{
+    ViewData["Title"] = "Assign Bills to Classes";
+    var grades = ViewBag.Grades as IEnumerable<dynamic> ?? new List<dynamic>();
+}
+
+<div class="container">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h4 class="card-title mb-0">
+                        <i class="fas fa-users me-2"></i>Assign Bills to Multiple Classes
+                    </h4>
+                </div>
+                <div class="card-body">
+                    @if (ViewBag.Error != null)
+                    {
+                        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                            <i class="fas fa-exclamation-triangle me-2"></i>@ViewBag.Error
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    }
+
+                    <form asp-action="AssignBillToClass" method="post" id="assignBillToClassForm">
+                        @Html.AntiForgeryToken()
+                        
+                        <div class="mb-4">
+                            <label class="form-label">
+                                <i class="fas fa-graduation-cap me-1"></i>Select Grades/Classes *
+                            </label>
+                            <div class="card">
+                                <div class="card-body" style="max-height: 300px; overflow-y: auto;">
+                                    @if (grades.Any())
+                                    {
+                                        <div class="row">
+                                            <div class="col-12 mb-2">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="selectAll">
+                                                    <label class="form-check-label fw-bold" for="selectAll">
+                                                        Select All Grades
+                                                    </label>
+                                                </div>
+                                                <hr>
+                                            </div>
+                                        </div>
+                                        <div class="row">
+                                            @foreach (var grade in grades)
+                                            {
+                                                <div class="col-md-6 col-lg-4 mb-2">
+                                                    <div class="form-check">
+                                                        <input class="form-check-input grade-checkbox" 
+                                                               type="checkbox" 
+                                                               value="@grade.Id" 
+                                                               name="GradeIds" 
+                                                               id="grade_@grade.Id">
+                                                        <label class="form-check-label" for="grade_@grade.Id">
+                                                            @grade.GradeName
+                                                        </label>
+                                                    </div>
+                                                </div>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <div class="text-center text-muted">
+                                            <i class="fas fa-exclamation-triangle fa-2x mb-2"></i>
+                                            <p>No grades available</p>
+                                        </div>
+                                    }
+                                </div>
+                            </div>
+                            <span asp-validation-for="GradeIds" class="text-danger"></span>
+                            <div class="form-text">Select one or more grades to assign bills to</div>
+                        </div>
+
+                        <div class="mb-4" id="selectionSummary" style="display: none;">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title"><i class="fas fa-info-circle me-1"></i>Selection Summary</h6>
+                                    <div id="selectedGradesInfo">
+                                        <!-- Selected grades info will be populated here -->
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="card bg-warning text-dark">
+                                <div class="card-body">
+                                    <h6 class="card-title"><i class="fas fa-exclamation-triangle me-1"></i>Important Notice</h6>
+                                    <p class="card-text mb-1">
+                                        <small>
+                                            • This action will assign scheduled bills to ALL ACTIVE students in the selected grades<br>
+                                            • Bills will be assigned for the current academic term<br>
+                                            • Students who already have the bills assigned will be skipped (unless update options are enabled)<br>
+                                            • This operation cannot be undone - please confirm your grade selections before proceeding
+                                        </small>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <div class="card bg-info text-white">
+                                <div class="card-body">
+                                    <h6 class="card-title"><i class="fas fa-cog me-1"></i>Update Options</h6>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="form-check">
+                                                <input asp-for="UpdateExistingBills" class="form-check-input" type="checkbox" id="updateExisting">
+                                                <label class="form-check-label" for="updateExisting">
+                                                    Update Existing Bills
+                                                </label>
+                                                <div class="form-text text-white-50">
+                                                    Check existing bills and update amounts if scheduled amounts have changed
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="form-check">
+                                                <input asp-for="ForceUpdateAll" class="form-check-input" type="checkbox" id="forceUpdate">
+                                                <label class="form-check-label" for="forceUpdate">
+                                                    Force Update All
+                                                </label>
+                                                <div class="form-text text-white-50">
+                                                    Update all existing bills regardless of amount differences
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="confirmAssignment" required>
+                                <label class="form-check-label" for="confirmAssignment">
+                                    I confirm that I want to assign scheduled bills to all active students in the selected grades
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-info" id="submitButton" disabled>
+                                <i class="fas fa-users me-1"></i>Assign Bills to Selected Classes
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    
+    <script>
+        $(document).ready(function() {
+            // Select All functionality
+            $('#selectAll').on('change', function() {
+                var isChecked = $(this).is(':checked');
+                $('.grade-checkbox').prop('checked', isChecked);
+                updateSelectionSummary();
+                updateSubmitButton();
+            });
+
+            // Individual checkbox change
+            $('.grade-checkbox').on('change', function() {
+                updateSelectAllState();
+                updateSelectionSummary();
+                updateSubmitButton();
+            });
+
+            // Confirmation checkbox change
+            $('#confirmAssignment').on('change', function() {
+                updateSubmitButton();
+            });
+
+            // Form submission
+            $('#assignBillToClassForm').on('submit', function(e) {
+                var selectedGrades = $('.grade-checkbox:checked');
+                
+                if (selectedGrades.length === 0) {
+                    e.preventDefault();
+                    showToast('Error', 'Please select at least one grade', 'error');
+                    return false;
+                }
+                
+                if (!$('#confirmAssignment').is(':checked')) {
+                    e.preventDefault();
+                    showToast('Error', 'Please confirm the assignment before proceeding', 'error');
+                    return false;
+                }
+                
+                var gradeNames = selectedGrades.map(function() {
+                    return $(this).next('label').text();
+                }).get().join(', ');
+                
+                if (!confirm(`Are you sure you want to assign bills to all students in: ${gradeNames}? This action cannot be undone.`)) {
+                    e.preventDefault();
+                    return false;
+                }
+                
+                $('#submitButton').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Assigning Bills...');
+            });
+
+            function updateSelectAllState() {
+                var totalCheckboxes = $('.grade-checkbox').length;
+                var checkedCheckboxes = $('.grade-checkbox:checked').length;
+                
+                if (checkedCheckboxes === 0) {
+                    $('#selectAll').prop('indeterminate', false).prop('checked', false);
+                } else if (checkedCheckboxes === totalCheckboxes) {
+                    $('#selectAll').prop('indeterminate', false).prop('checked', true);
+                } else {
+                    $('#selectAll').prop('indeterminate', true).prop('checked', false);
+                }
+            }
+
+            function updateSelectionSummary() {
+                var selectedGrades = $('.grade-checkbox:checked');
+                
+                if (selectedGrades.length > 0) {
+                    var gradeNames = selectedGrades.map(function() {
+                        return $(this).next('label').text();
+                    }).get();
+                    
+                    $('#selectedGradesInfo').html(`
+                        <p class="mb-1"><strong>Selected Grades (${selectedGrades.length}):</strong></p>
+                        <p class="mb-1">${gradeNames.join(', ')}</p>
+                        <p class="mb-0"><strong>Operation:</strong> Assign all scheduled bills for current term to all active students in these grades</p>
+                    `);
+                    $('#selectionSummary').show();
+                } else {
+                    $('#selectionSummary').hide();
+                }
+            }
+
+            function updateSubmitButton() {
+                var gradesSelected = $('.grade-checkbox:checked').length > 0;
+                var confirmed = $('#confirmAssignment').is(':checked');
+                $('#submitButton').prop('disabled', !(gradesSelected && confirmed));
+            }
+
+            function showToast(title, message, type) {
+                var bgClass = type === 'error' ? 'bg-danger' : 'bg-success';
+                var icon = type === 'error' ? 'fas fa-exclamation-triangle' : 'fas fa-check-circle';
+                
+                var toast = `
+                    <div class="toast align-items-center text-white ${bgClass} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                <i class="${icon} me-2"></i>${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    </div>
+                `;
+                
+                // Add toast container if it doesn't exist
+                if ($('.toast-container').length === 0) {
+                    $('body').append('<div class="toast-container position-fixed bottom-0 end-0 p-3"></div>');
+                }
+                
+                $('.toast-container').append(toast);
+                $('.toast').last().toast('show');
+            }
+        });
+    </script>
+}

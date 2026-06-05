@@ -1,0 +1,64 @@
+@{
+    ViewData["Title"] = "Service Billing Management";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h2><i class="fas fa-calculator me-2"></i>Service Billing Management</h2>
+            <p class="text-muted">Generate bills based on student service subscriptions and billing rules</p>
+
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h5><i class="fas fa-file-invoice me-2"></i>Generate Bills</h5>
+                        </div>
+                        <div class="card-body">
+                            <p>Create bills for student services based on billing rules and frequency settings.</p>
+                            <a asp-action="Generate" class="btn btn-primary">
+                                <i class="fas fa-plus me-1"></i>Generate Service Bills
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5><i class="fas fa-chart-line me-2"></i>Calculate Charges</h5>
+                        </div>
+                        <div class="card-body">
+                            <p>Calculate service charges for a specific student with billing rule applications.</p>
+                            <form asp-action="StudentCharges" method="get" class="d-flex">
+                                <input type="number" name="studentId" class="form-control me-2" placeholder="Student ID" required>
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-calculate me-1"></i>Calculate
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row mt-4">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-info text-white">
+                            <h5><i class="fas fa-info-circle me-2"></i>Billing Rules Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <p>Service billing rules allow you to:</p>
+                            <ul>
+                                <li><strong>Apply discounts</strong> - Use price multipliers less than 1.0 (e.g., 0.8 = 20% discount)</li>
+                                <li><strong>Add surcharges</strong> - Use price multipliers greater than 1.0 (e.g., 1.2 = 20% surcharge)</li>
+                                <li><strong>Set different rates by frequency</strong> - Different pricing for daily, weekly, monthly, etc.</li>
+                                <li><strong>Apply conditional pricing</strong> - Rules can have conditions for when they apply</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

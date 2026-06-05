@@ -1,0 +1,398 @@
+@model IReadOnlyList<FeeManagerApplication.StudentServices.DTOs.ServiceSubscriptionDTO>
+@{
+    ViewData["Title"] = "Student Service Subscriptions";
+    string filterType = ViewBag.FilterType ?? "All";
+    string filterValue = ViewBag.FilterValue ?? "All Subscriptions";
+    var serviceId = ViewBag.ServiceId;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i class="fas fa-user-check me-2"></i>Service Subscriptions</h2>
+        <small class="text-muted">@filterType: @filterValue</small>
+    </div>
+    <div>
+        <a href="@Url.Action("Dashboard", "StudentService")" class="btn btn-outline-secondary me-2">
+            <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+        </a>
+        @if (serviceId != null && Model.Any(s => s.Status == "Active"))
+        {
+            <a href="@Url.Action("Index", "StudentService")" class="btn btn-primary me-2">
+                <i class="fas fa-cogs me-1"></i>Manage Services
+            </a>
+        }
+        <a href="@Url.Action("Create")" class="btn btn-success">
+            <i class="fas fa-plus me-1"></i>New Subscription
+        </a>
+        @if (serviceId == null && ViewBag.StudentId == null)
+        {
+            <a asp-action="BulkBill" class="btn btn-outline-primary ms-2">
+                <i class="fas fa-file-invoice-dollar me-1"></i>Bulk Bill
+            </a>
+            <a asp-action="Renew" class="btn btn-outline-secondary ms-2">
+                <i class="fas fa-sync-alt me-1"></i>Renew All
+            </a>
+        }
+        @if (serviceId != null)
+        {
+            <a asp-action="BulkBill" asp-route-serviceId="@serviceId" class="btn btn-outline-primary ms-2">
+                <i class="fas fa-file-invoice-dollar me-1"></i>Bulk Bill This Service
+            </a>
+        }
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<!-- Subscription Statistics -->
+<div class="row mb-4">
+    <div class="col-md-3">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <h5 class="card-title text-primary">Total Subscriptions</h5>
+                <h3 class="text-primary">@Model.Count</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-success">
+            <div class="card-body text-center">
+                <h5 class="card-title text-success">Active</h5>
+                <h3 class="text-success">@Model.Count(s => s.Status == "Active")</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <h5 class="card-title text-warning">Total Monthly Value</h5>
+                <h3 class="text-warning">@Html.FormatCurrency(Model.Where(s => s.Status == "Active").Sum(s => s.EffectivePrice))</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <h5 class="card-title text-info">Services Used</h5>
+                <h3 class="text-info">@Model.Select(s => s.StudentServiceId).Distinct().Count()</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Options -->
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-4">
+                <label class="form-label">Filter by Status:</label>
+                <select id="statusFilter" class="form-select">
+                    <option value="">All Statuses</option>
+                    <option value="Active">Active</option>
+                    <option value="Suspended">Suspended</option>
+                    <option value="Terminated">Terminated</option>
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Filter by Category:</label>
+                <select id="categoryFilter" class="form-select">
+                    <option value="">All Categories</option>
+                    @foreach (var category in Model.Select(s => s.ServiceCategory).Distinct().OrderBy(c => c))
+                    {
+                        <option value="@category">@category</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4">
+                <label class="form-label">Quick Actions:</label>
+                <div class="dropdown">
+                    @{
+                        var servicesData = (ViewBag.ServicesData as IEnumerable<dynamic>) ?? Enumerable.Empty<dynamic>();
+                        bool hasActiveServices = servicesData.Any();
+                    }
+                    <button class="btn btn-outline-primary dropdown-toggle w-100" 
+                            type="button" id="bulkUpdateDropdown" data-bs-toggle="dropdown" aria-expanded="false"
+                            @(!hasActiveServices ? "disabled" : "")>
+                        <i class="fas fa-edit me-1"></i>Bulk Update Prices
+                    </button>
+                    <ul class="dropdown-menu w-100" aria-labelledby="bulkUpdateDropdown">
+                        @if (hasActiveServices)
+                        {
+                            @foreach (var service in servicesData)
+                            {
+                                <li>
+                                    <a class="dropdown-item" href="@Url.Action("BulkUpdatePrices", new { serviceId = service.Id })">
+                                        <i class="fas fa-cog me-2"></i>@service.Name
+                                        <small class="text-muted d-block">@Html.FormatCurrency((decimal)service.BasePrice) - @service.ActiveSubscriptionsCount subscriptions</small>
+                                    </a>
+                                </li>
+                            }
+                            <li><hr class="dropdown-divider"></li>
+                            <li>
+                                <a class="dropdown-item text-primary fw-bold" href="#" onclick="openBulkUpdateAllModal()">
+                                    <i class="fas fa-globe me-2"></i>Update All Services
+                                </a>
+                            </li>
+                        }
+                        else
+                        {
+                            <li>
+                                <span class="dropdown-item-text text-muted">
+                                    <i class="fas fa-info-circle me-2"></i>No active services available
+                                </span>
+                            </li>
+                        }
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Subscriptions Table -->
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-striped table-hover" id="subscriptionsTable">
+                <thead class="table-dark">
+                    <tr>
+                        <th>Student</th>
+                        <th>Service</th>
+                        <th>Category</th>
+                        <th>Term</th>
+                        <th>Price</th>
+                        <th>Status</th>
+                        <th>Start Date</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var subscription in Model.OrderByDescending(s => s.CreatedDate))
+                    {
+                        <tr data-status="@subscription.Status" data-category="@subscription.ServiceCategory">
+                            <td>
+                                <strong>@subscription.StudentName</strong>
+                                <br><small class="text-muted">@subscription.StudentNumber</small>
+                                <br><a href="@Url.Action("StudentSummary", new { studentId = subscription.StudentId })" 
+                                       class="badge bg-info text-decoration-none">View Summary</a>
+                            </td>
+                            <td>
+                                <strong>@subscription.ServiceName</strong>
+                                @if (!string.IsNullOrEmpty(subscription.ConditionKey ?? subscription.SubscriptionLabel))
+                                {
+                                    <br><small class="text-muted">@(subscription.ConditionKey ?? subscription.SubscriptionLabel)</small>
+                                }
+                            </td>
+                            <td>
+                                <span class="badge bg-secondary">@subscription.ServiceCategory</span>
+                            </td>
+                            <td>
+                                <small class="text-muted">@subscription.TermName</small>
+                            </td>
+                            <td>
+                                @if ((subscription.CustomPrice ?? 0) > 0)
+                                {
+                                    <strong class="text-primary">@Html.FormatCurrency(subscription.CustomPrice)</strong>
+                                    <br><small class="text-muted">Effective: @Html.FormatCurrency(subscription.EffectivePrice)</small>
+                                }
+                                else
+                                {
+                                    <strong>@Html.FormatCurrency(subscription.EffectivePrice)</strong>
+                                }
+                            </td>
+                            <td>
+                                @switch (subscription.Status.ToString())
+                                {
+                                    case "Active":
+                                        <span class="badge bg-success">Active</span>
+                                        break;
+                                    case "Suspended":
+                                        <span class="badge bg-warning">Suspended</span>
+                                        break;
+                                    case "Terminated":
+                                        <span class="badge bg-danger">Terminated</span>
+                                        break;
+                                }
+                                @if (subscription.EndDate.HasValue)
+                                {
+                                    <br><small class="text-muted">End: @subscription.EndDate.Value.ToString("MMM dd, yyyy")</small>
+                                }
+                            </td>
+                            <td>
+                                @subscription.StartDate.ToString("MMM dd, yyyy")
+                                <br><small class="text-muted">@subscription.CreatedDate.ToString("MMM dd, yyyy")</small>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group">
+                                    <a href="@Url.Action("Edit", new { id = subscription.Id })" 
+                                       class="btn btn-sm btn-outline-primary" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    
+                                    @if (subscription.Status.ToString() == "Active")
+                                    {
+                                        @if (!subscription.IsBilledForCurrentTerm)
+                                        {
+                                            <form method="post" action="@Url.Action("BillSingle", new { id = subscription.Id })" style="display: inline;">
+                                                @Html.AntiForgeryToken()
+                                                <input type="hidden" name="returnStudentId" value="@ViewBag.StudentId" />
+                                                <button type="submit" class="btn btn-sm btn-outline-success"
+                                                        title="Bill Now" onclick="return confirm('Bill this subscription for the current term?')">
+                                                    <i class="fas fa-file-invoice-dollar"></i>
+                                                </button>
+                                            </form>
+                                        }
+                                        else
+                                        {
+                                            <span class="btn btn-sm btn-success disabled" title="Already billed for current term">
+                                                <i class="fas fa-check"></i>
+                                            </span>
+                                        }
+
+                                        <form method="post" action="@Url.Action("Suspend", new { id = subscription.Id })" style="display: inline;">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-warning" 
+                                                    title="Suspend" onclick="return confirm('Are you sure you want to suspend this subscription?')">
+                                                <i class="fas fa-pause"></i>
+                                            </button>
+                                        </form>
+                                        
+                                        <form method="post" action="@Url.Action("Terminate", new { id = subscription.Id })" style="display: inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="endDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                                    title="Terminate" onclick="return confirm('Are you sure you want to terminate this subscription?')">
+                                                <i class="fas fa-stop"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                    else if (subscription.Status.ToString() == "Suspended")
+                                    {
+                                        <form method="post" action="@Url.Action("Resume", new { id = subscription.Id })" style="display: inline;">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-success" 
+                                                    title="Resume" onclick="return confirm('Are you sure you want to resume this subscription?')">
+                                                <i class="fas fa-play"></i>
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        @if (!Model.Any())
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-user-check fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No subscriptions found</h5>
+                <p class="text-muted">Start by creating your first student service subscription.</p>
+                <a href="@Url.Action("Create")" class="btn btn-success">
+                    <i class="fas fa-plus me-1"></i>Create First Subscription
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Bulk Update All Services Modal -->
+<div class="modal fade" id="bulkUpdateAllModal" tabindex="-1" aria-labelledby="bulkUpdateAllModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="bulkUpdateAllModalLabel">
+                    <i class="fas fa-globe me-2"></i>Bulk Update All Services
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Warning:</strong> This will open bulk update pages for all active services. 
+                    You'll need to update each service individually.
+                </div>
+                <p>Select which services you want to update:</p>
+                <div class="list-group">
+                    @{
+                        var modalServicesData = (ViewBag.ServicesData as IEnumerable<dynamic>) ?? Enumerable.Empty<dynamic>();
+                    }
+                    @if (modalServicesData.Any())
+                    {
+                        @foreach (var service in modalServicesData)
+                        {
+                            <div class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>@service.Name</strong>
+                                    <small class="text-muted d-block">Base Price: @Html.FormatCurrency((decimal)service.BasePrice) • @service.ActiveSubscriptionsCount subscriptions</small>
+                                </div>
+                                <a href="@Url.Action("BulkUpdatePrices", new { serviceId = service.Id })" 
+                                   class="btn btn-sm btn-outline-primary" target="_blank">
+                                    <i class="fas fa-external-link-alt"></i> Update
+                                </a>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    <i class="fas fa-times"></i> Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const statusFilter = document.getElementById('statusFilter');
+            const categoryFilter = document.getElementById('categoryFilter');
+            const tableRows = document.querySelectorAll('#subscriptionsTable tbody tr');
+
+            function filterTable() {
+                const selectedStatus = statusFilter.value;
+                const selectedCategory = categoryFilter.value;
+
+                tableRows.forEach(row => {
+                    const rowStatus = row.getAttribute('data-status');
+                    const rowCategory = row.getAttribute('data-category');
+
+                    const statusMatch = !selectedStatus || rowStatus === selectedStatus;
+                    const categoryMatch = !selectedCategory || rowCategory === selectedCategory;
+
+                    if (statusMatch && categoryMatch) {
+                        row.style.display = '';
+                    } else {
+                        row.style.display = 'none';
+                    }
+                });
+            }
+
+            statusFilter.addEventListener('change', filterTable);
+            categoryFilter.addEventListener('change', filterTable);
+        });
+
+        // Open bulk update all services modal
+        function openBulkUpdateAllModal() {
+            $('#bulkUpdateAllModal').modal('show');
+        }
+    </script>
+}

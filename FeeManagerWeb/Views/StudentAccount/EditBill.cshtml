@@ -1,0 +1,221 @@
+@model FeeManagerApplication.Finance.DTOs.EditBillDTO
+@using FeeManagerDomain.Finance
+
+@{
+    ViewData["Title"] = "Edit Bill";
+}
+
+<div class="container">
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h4><i class="fas fa-edit me-2"></i>Edit Bill</h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="EditBill" method="post">
+                        <input type="hidden" asp-for="BillId" />
+                        <input type="hidden" asp-for="BillPaymentLineId" />
+                        <input type="hidden" asp-for="StudentNumber" />
+                        
+                        <div class="mb-3">
+                            <label asp-for="Description" class="form-label">Description</label>
+                            <input asp-for="Description" class="form-control" placeholder="Enter bill description" />
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+
+                        <div class="mb-3">
+                            <label asp-for="Amount" class="form-label">Amount (₵)</label>
+                            <input asp-for="Amount" class="form-control" step="0.01" placeholder="0.00" />
+                            <span asp-validation-for="Amount" class="text-danger"></span>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Fees" asp-route-id="@Model.StudentNumber" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i>Update Bill
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            @if (Model.Waivers.Any())
+            {
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0"><i class="fas fa-tag me-2"></i>Fee Waivers</h5>
+                        <span class="badge bg-secondary">@Model.Waivers.Count waiver(s)</span>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-sm table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Type</th>
+                                        <th>Basis</th>
+                                        <th>Fixed / %</th>
+                                        <th class="text-end">Effective</th>
+                                        <th>Reason</th>
+                                        <th>Created</th>
+                                        <th class="text-center">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var w in Model.Waivers)
+                                    {
+                                        <tr>
+                                            <td><small>@w.WaiverTypeName</small></td>
+                                            <td><small>@w.BasisName</small></td>
+                                            <td>
+                                                <small>
+                                                    @if (w.FixedAmount.HasValue) { @($"₵{w.FixedAmount:N2}") }
+                                                    else if (w.Percentage.HasValue) { @($"{w.Percentage}%") }
+                                                    else { <span class="text-muted">—</span> }
+                                                </small>
+                                            </td>
+                                            <td class="text-end text-success fw-semibold">
+                                                <small>₵@w.EffectiveAmount.ToString("N2")</small>
+                                            </td>
+                                            <td><small class="text-muted">@w.Reason</small></td>
+                                            <td><small class="text-muted">@w.CreatedDate.ToString("dd MMM yyyy")</small></td>
+                                            <td class="text-center">
+                                                <button type="button" class="btn btn-outline-primary btn-sm me-1"
+                                                        data-bs-toggle="modal" data-bs-target="#editWaiverModal"
+                                                        data-waiver-id="@w.Id"
+                                                        data-waiver-type="@w.WaiverTypeValue"
+                                                        data-waiver-basis="@w.BasisValue"
+                                                        data-fixed-amount="@(w.FixedAmount?.ToString() ?? "")"
+                                                        data-percentage="@(w.Percentage?.ToString() ?? "")"
+                                                        data-reason="@w.Reason"
+                                                        title="Edit waiver">
+                                                    <i class="fas fa-pencil-alt"></i>
+                                                </button>
+                                                <form asp-action="RemoveWaiver" method="post" class="d-inline"
+                                                      onsubmit="return confirm('Remove this waiver? The waived amount will be added back to the bill balance.');">
+                                                    @Html.AntiForgeryToken()
+                                                    <input type="hidden" name="billId" value="@Model.BillId" />
+                                                    <input type="hidden" name="waiverId" value="@w.Id" />
+                                                    <input type="hidden" name="bplId" value="@Model.BillPaymentLineId" />
+                                                    <input type="hidden" name="studentNumber" value="@Model.StudentNumber" />
+                                                    <button type="submit" class="btn btn-outline-danger btn-sm" title="Remove waiver">
+                                                        <i class="fas fa-trash-alt"></i>
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Edit Waiver Modal -->
+<div class="modal fade" id="editWaiverModal" tabindex="-1" aria-labelledby="editWaiverModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form asp-action="UpdateWaiver" method="post" id="editWaiverForm">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="BillId" value="@Model.BillId" />
+                <input type="hidden" name="BillPaymentLineId" value="@Model.BillPaymentLineId" />
+                <input type="hidden" name="StudentNumber" value="@Model.StudentNumber" />
+                <input type="hidden" name="WaiverId" id="modalWaiverId" />
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editWaiverModalLabel"><i class="fas fa-tag me-2"></i>Edit Waiver</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Waiver Type</label>
+                        <select name="WaiverType" id="modalWaiverType" class="form-select">
+                            @foreach (WaiverType wt in Enum.GetValues(typeof(WaiverType)))
+                            {
+                                <option value="@((int)wt)">@wt.ToString()</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Basis</label>
+                        <select name="WaiverBasis" id="modalWaiverBasis" class="form-select">
+                            @foreach (WaiverBasis wb in Enum.GetValues(typeof(WaiverBasis)))
+                            {
+                                <option value="@((int)wb)">@wb.ToString()</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="mb-3" id="fixedAmountGroup">
+                        <label class="form-label">Fixed Amount (₵)</label>
+                        <input type="number" name="FixedAmount" id="modalFixedAmount" class="form-control" step="0.01" min="0.01" />
+                    </div>
+                    <div class="mb-3" id="percentageGroup">
+                        <label class="form-label">Percentage (%)</label>
+                        <input type="number" name="Percentage" id="modalPercentage" class="form-control" step="0.01" min="0.01" max="100" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Reason</label>
+                        <input type="text" name="Reason" id="modalReason" class="form-control" maxlength="500" required />
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary"><i class="fas fa-save me-1"></i>Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        (function () {
+            var modal = document.getElementById('editWaiverModal');
+            if (!modal) return;
+
+            function toggleBasisFields(basisValue) {
+                var isFixed = basisValue == 2;  // WaiverBasis.FixedAmount = 2
+                var isPct = basisValue == 3;    // WaiverBasis.Percentage = 3
+                document.getElementById('fixedAmountGroup').style.display = (isFixed) ? '' : 'none';
+                document.getElementById('percentageGroup').style.display = (isPct) ? '' : 'none';
+            }
+
+            modal.addEventListener('show.bs.modal', function (event) {
+                var btn = event.relatedTarget;
+                document.getElementById('modalWaiverId').value = btn.getAttribute('data-waiver-id');
+                document.getElementById('modalWaiverType').value = btn.getAttribute('data-waiver-type');
+                var basis = btn.getAttribute('data-waiver-basis');
+                document.getElementById('modalWaiverBasis').value = basis;
+                document.getElementById('modalFixedAmount').value = btn.getAttribute('data-fixed-amount');
+                document.getElementById('modalPercentage').value = btn.getAttribute('data-percentage');
+                document.getElementById('modalReason').value = btn.getAttribute('data-reason');
+                toggleBasisFields(parseInt(basis));
+            });
+
+            document.getElementById('modalWaiverBasis').addEventListener('change', function () {
+                toggleBasisFields(parseInt(this.value));
+            });
+        })();
+    </script>
+}

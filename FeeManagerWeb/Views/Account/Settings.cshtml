@@ -1,0 +1,120 @@
+@model FeeManagerWeb.Models.Account.UserSettingsViewModel
+@{
+    ViewData["Title"] = "Account Settings";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0">
+                        <i class="fas fa-cog me-2"></i>Account Settings
+                    </h4>
+                </div>
+                <div class="card-body">
+                    @if (TempData["SuccessMessage"] != null)
+                    {
+                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                            @TempData["SuccessMessage"]
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    }
+
+                    <form asp-action="Settings" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger mb-3"></div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <h5 class="mb-3">Notifications</h5>
+                                
+                                <div class="mb-3 form-check">
+                                    <input asp-for="EmailNotifications" class="form-check-input" />
+                                    <label asp-for="EmailNotifications" class="form-check-label">
+                                        Email Notifications
+                                    </label>
+                                    <div class="form-text">Receive notifications via email</div>
+                                </div>
+
+                                <div class="mb-3 form-check">
+                                    <input asp-for="SmsNotifications" class="form-check-input" />
+                                    <label asp-for="SmsNotifications" class="form-check-label">
+                                        SMS Notifications
+                                    </label>
+                                    <div class="form-text">Receive notifications via SMS</div>
+                                </div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <h5 class="mb-3">Preferences</h5>
+                                
+                                <div class="mb-3 form-check">
+                                    <input asp-for="DarkMode" class="form-check-input" />
+                                    <label asp-for="DarkMode" class="form-check-label">
+                                        Dark Mode
+                                    </label>
+                                    <div class="form-text">Use dark theme for the interface</div>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="Language" class="form-label">Language</label>
+                                    <select asp-for="Language" class="form-select">
+                                        <option value="en">English</option>
+                                        <option value="es">Spanish</option>
+                                        <option value="fr">French</option>
+                                    </select>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label asp-for="TimeZone" class="form-label">Time Zone</label>
+                                    <select asp-for="TimeZone" class="form-select">
+                                        <option value="UTC">UTC</option>
+                                        <option value="EST">Eastern Time</option>
+                                        <option value="PST">Pacific Time</option>
+                                        <option value="GMT">Greenwich Mean Time</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="row">
+                            <div class="col-12">
+                                <h5 class="mb-3">Security</h5>
+                                
+                                <div class="mb-3">
+                                    <a asp-action="ChangePassword" class="btn btn-outline-primary">
+                                        <i class="fas fa-key me-1"></i>Change Password
+                                    </a>
+                                    <div class="form-text">Change your account password</div>
+                                </div>
+                                
+                                <div class="mb-3 form-check">
+                                    <input asp-for="TwoFactorAuthentication" class="form-check-input" />
+                                    <label asp-for="TwoFactorAuthentication" class="form-check-label">
+                                        Two-Factor Authentication
+                                    </label>
+                                    <div class="form-text">Add an extra layer of security to your account</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between">
+                            <a asp-action="Profile" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Profile
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i>Save Settings
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

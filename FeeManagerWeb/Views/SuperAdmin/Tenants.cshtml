@@ -1,0 +1,305 @@
+@model IEnumerable<FeeManagerWeb.Models.TenantManagementViewModel>
+@{
+    ViewData["Title"] = "Manage Tenants";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container-fluid mt-4">
+    <!-- Notifications -->
+    @if (TempData["SuccessMessage"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["ErrorMessage"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+    @if (TempData["WarningMessage"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>@TempData["WarningMessage"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+    }
+        @if (TempData["InfoMessage"] != null)
+        {
+            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                <i class="fas fa-info-circle me-2"></i>@TempData["InfoMessage"]
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        }
+
+    <!-- Header -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h1 class="h3 mb-0 text-primary">
+                        <i class="fas fa-building me-2"></i>Manage Tenants
+                    </h1>
+                    <p class="text-muted mb-0">View and manage all tenants in the system</p>
+                </div>
+                <div>
+                    <a href="@Url.Action("CreateTenant", "SuperAdmin")" class="btn btn-primary">
+                        <i class="fas fa-plus me-1"></i>Create New Tenant
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters and Search -->
+    <div class="row mb-4">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    <form method="get" class="row g-3">
+                        <div class="col-md-4">
+                            <label for="search" class="form-label">Search</label>
+                            <input type="text" class="form-control" id="search" name="search" 
+                                   placeholder="Search by name or email..." value="@ViewBag.Search">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="subscription" class="form-label">Subscription</label>
+                            <select class="form-select" id="subscription" name="subscription">
+                                <option value="">All Subscriptions</option>
+                                <option value="Basic" selected="@(ViewBag.Subscription == "Basic")">Basic</option>
+                                <option value="Premium" selected="@(ViewBag.Subscription == "Premium")">Premium</option>
+                                <option value="Enterprise" selected="@(ViewBag.Subscription == "Enterprise")">Enterprise</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="status" class="form-label">Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="">All Status</option>
+                                <option value="true" selected="@(ViewBag.Status == "true")">Active</option>
+                                <option value="false" selected="@(ViewBag.Status == "false")">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <div class="d-grid">
+                                <button type="submit" class="btn btn-outline-primary">
+                                    <i class="fas fa-search me-1"></i>Filter
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tenants Table -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-body">
+                    @if (Model?.Any() == true)
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Tenant Details</th>
+                                        <th>Contact Information</th>
+                                        <th>Subscription</th>
+                                        <th>Users</th>
+                                        <th>Status</th>
+                                        <th>Created</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var tenant in Model)
+                                    {
+                                        <tr>
+                                            <td>
+                                                <div>
+                                                    <strong class="d-block">@tenant.Name</strong>
+                                                    <small class="text-muted">Database: @tenant.DatabaseName</small>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <div>
+                                                    <span class="d-block">@tenant.ContactEmail</span>
+                                                    <small class="text-muted">
+                                                        <i class="fas fa-clock me-1"></i>@tenant.TimeZone
+                                                        <i class="fas fa-money-bill-wave ms-2 me-1"></i>@tenant.Currency
+                                                    </small>
+                                                </div>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-@(tenant.SubscriptionType == FeeManagerDomain.Tenancy.TenantSubscription.Enterprise ? "success" : tenant.SubscriptionType == FeeManagerDomain.Tenancy.TenantSubscription.Premium ? "warning" : "info") fs-6">
+                                                    @tenant.SubscriptionType
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-secondary fs-6">@tenant.UserCount</span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-@(tenant.IsActive ? "success" : "danger") fs-6">
+                                                    @(tenant.IsActive ? "Active" : "Inactive")
+                                                </span>
+                                            </td>
+                                            <td>
+                                                <span class="text-muted">@tenant.CreatedDate.ToString("MMM dd, yyyy")</span>
+                                                <br><small class="text-muted">@tenant.CreatedDate.ToString("HH:mm")</small>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <button type="button" class="btn btn-outline-warning btn-sm" 
+                                                            onclick="impersonateTenant(@tenant.Id, '@tenant.Name')"
+                                                            title="Impersonate Tenant">
+                                                        <i class="fas fa-user-secret"></i>
+                                                    </button>
+                                                    <button type="button" class="btn btn-outline-info btn-sm" 
+                                                            onclick="viewTenantDetails(@tenant.Id)"
+                                                            title="View Details">
+                                                        <i class="fas fa-eye"></i>
+                                                    </button>
+                                                    <a href="@Url.Action("EditTenant", "SuperAdmin", new { id = tenant.Id })" 
+                                                       class="btn btn-outline-primary btn-sm" title="Edit Tenant">
+                                                        <i class="fas fa-edit"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-building fa-4x text-muted mb-3"></i>
+                            <h4 class="text-muted">No tenants found</h4>
+                            <p class="text-muted">No tenants match your current filters, or no tenants have been created yet.</p>
+                            <a href="@Url.Action("CreateTenant", "SuperAdmin")" class="btn btn-primary">
+                                <i class="fas fa-plus me-1"></i>Create Your First Tenant
+                            </a>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Impersonation Modal -->
+<div class="modal fade" id="impersonationModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Impersonate Tenant</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p>You are about to impersonate tenant: <strong id="tenantNameDisplay"></strong></p>
+                <div class="alert alert-warning">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <strong>Warning:</strong> This action will be logged for security and audit purposes.
+                    You will be switched to this tenant's context and can perform actions on their behalf.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" id="confirmImpersonation">
+                    <i class="fas fa-user-secret me-1"></i>Start Impersonation
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Status Change Modal -->
+<div class="modal fade" id="statusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="statusModalTitle">Change Tenant Status</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <p id="statusModalMessage"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="confirmStatusChange">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let selectedTenantId = null;
+        let selectedTenantAction = null;
+
+        function impersonateTenant(tenantId, tenantName) {
+            selectedTenantId = tenantId;
+            selectedTenantAction = 'impersonate';
+            document.getElementById('tenantNameDisplay').textContent = tenantName;
+            new bootstrap.Modal(document.getElementById('impersonationModal')).show();
+        }
+
+        function toggleTenantStatus(tenantId, isActive) {
+            selectedTenantId = tenantId;
+            selectedTenantAction = isActive ? 'deactivate' : 'activate';
+            
+            const action = isActive ? 'deactivate' : 'activate';
+            const statusModal = document.getElementById('statusModal');
+            document.getElementById('statusModalTitle').textContent = `${action.charAt(0).toUpperCase() + action.slice(1)} Tenant`;
+            document.getElementById('statusModalMessage').textContent = `Are you sure you want to ${action} this tenant?`;
+            
+            new bootstrap.Modal(statusModal).show();
+        }
+
+        function viewTenantDetails(tenantId) {
+            window.location.href = '@Url.Action("EditTenant", "SuperAdmin")'.replace('EditTenant', 'ViewTenant') + '/' + tenantId;
+        }
+
+        document.getElementById('confirmImpersonation').addEventListener('click', function() {
+            if (selectedTenantId) {
+                submitTenantAction('@Url.Action("ImpersonateTenant", "SuperAdmin")', { tenantId: selectedTenantId });
+            }
+        });
+
+        document.getElementById('confirmStatusChange').addEventListener('click', function() {
+            if (selectedTenantId && selectedTenantAction) {
+                const action = selectedTenantAction === 'activate' ? 'ActivateTenant' : 'DeactivateTenant';
+                submitTenantAction(`@Url.Action("", "SuperAdmin")`.replace('""', action), { id: selectedTenantId });
+            }
+        });
+
+        function submitTenantAction(actionUrl, data) {
+            const form = document.createElement('form');
+            form.method = 'POST';
+            form.action = actionUrl;
+            
+            Object.keys(data).forEach(key => {
+                const input = document.createElement('input');
+                input.type = 'hidden';
+                input.name = key;
+                input.value = data[key];
+                form.appendChild(input);
+            });
+            
+            const tokenInput = document.createElement('input');
+            tokenInput.type = 'hidden';
+            tokenInput.name = '__RequestVerificationToken';
+            tokenInput.value = $('input[name="__RequestVerificationToken"]').val();
+            form.appendChild(tokenInput);
+            
+            document.body.appendChild(form);
+            form.submit();
+        }
+    </script>
+}

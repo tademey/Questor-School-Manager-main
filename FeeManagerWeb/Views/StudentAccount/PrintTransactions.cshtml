@@ -1,0 +1,275 @@
+@model FeeManagerApplication.Finance.DTOs.TransactionStatementDTO
+
+@{
+    ViewData["Title"] = "Transaction Statement";
+    Layout = null;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Transaction Statement - @Model.StudentFullName</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-size: 12px;
+            line-height: 1.4;
+            color: #333;
+            background: #fff;
+        }
+
+        .page {
+            max-width: 210mm;
+            margin: 0 auto;
+            padding: 20px;
+            background: #fff;
+        }
+
+        .no-print {
+            text-align: center;
+            margin-bottom: 20px;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 6px;
+        }
+
+        .school-header {
+            display: flex;
+            align-items: center;
+            border-bottom: 3px double #0d6efd;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+        }
+
+        .school-logo {
+            width: 64px;
+            height: 64px;
+            border-radius: 50%;
+            border: 2px solid #0d6efd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            color: #0d6efd;
+            margin-right: 16px;
+            flex-shrink: 0;
+        }
+
+        .school-name {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0d6efd;
+            margin-bottom: 3px;
+        }
+
+        .school-details {
+            font-size: 11px;
+            color: #555;
+            line-height: 1.5;
+        }
+
+        .doc-title {
+            text-align: center;
+            font-size: 15px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            background: #0d6efd;
+            color: #fff;
+            padding: 8px 0;
+            border-radius: 4px;
+            margin-bottom: 16px;
+        }
+
+        .student-block {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px 24px;
+            background: #f0f4ff;
+            border-left: 4px solid #0d6efd;
+            padding: 12px 16px;
+            border-radius: 4px;
+            margin-bottom: 16px;
+            font-size: 11.5px;
+        }
+
+        .student-block .lbl { color: #555; }
+        .student-block .val { font-weight: 600; }
+
+        .ledger-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 11px;
+            margin-bottom: 16px;
+        }
+
+        .ledger-table thead th {
+            background: #0d6efd;
+            color: #fff;
+            padding: 8px 6px;
+            text-align: left;
+            font-weight: 600;
+            border: 1px solid #0056b3;
+        }
+
+        .ledger-table thead th.num { text-align: right; }
+
+        .ledger-table tbody td {
+            padding: 7px 6px;
+            border: 1px solid #dde3ef;
+            vertical-align: middle;
+        }
+
+        .ledger-table tbody tr:nth-child(even) { background: #f7f9ff; }
+
+        .ledger-table tfoot td {
+            padding: 8px 6px;
+            font-weight: 700;
+            border-top: 2px solid #0d6efd;
+            font-size: 11.5px;
+        }
+
+        .num { text-align: right; }
+        .text-red { color: #dc3545; }
+        .text-green { color: #198754; }
+        .text-muted-sm { color: #888; }
+        .fw-bold { font-weight: 700; }
+
+        .closing-row td { background: #e8f0fe !important; }
+
+        .footer-bar {
+            margin-top: 28px;
+            border-top: 1px solid #dde3ef;
+            padding-top: 10px;
+            text-align: center;
+            font-size: 10px;
+            color: #777;
+        }
+
+        @@media print {
+            .no-print { display: none !important; }
+            body { margin: 0; }
+            .page { max-width: none; padding: 12mm 15mm; }
+            .ledger-table { font-size: 9.5px; }
+            .ledger-table thead th, .ledger-table tbody td { padding: 5px 4px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="page">
+        <!-- Screen actions -->
+        <div class="no-print">
+            <button class="btn btn-primary btn-sm me-2" onclick="window.print()">
+                <i class="fas fa-print me-1"></i>Print
+            </button>
+            <button class="btn btn-outline-secondary btn-sm" onclick="window.close()">
+                <i class="fas fa-times me-1"></i>Close
+            </button>
+        </div>
+
+        <!-- School header -->
+        <div class="school-header">
+            <div class="school-logo"><i class="fas fa-school"></i></div>
+            <div>
+                <div class="school-name">@Model.SchoolName</div>
+                <div class="school-details">
+                    @if (!string.IsNullOrEmpty(Model.SchoolAddress)) { <span>@Model.SchoolAddress</span><br /> }
+                    @if (!string.IsNullOrEmpty(Model.SchoolPhone)) { <span><i class="fas fa-phone me-1"></i>@Model.SchoolPhone</span><span class="mx-2">|</span> }
+                    @if (!string.IsNullOrEmpty(Model.SchoolEmail)) { <span><i class="fas fa-envelope me-1"></i>@Model.SchoolEmail</span> }
+                </div>
+            </div>
+        </div>
+
+        <!-- Document title -->
+        <div class="doc-title">
+            Transaction Statement &mdash; @(Model.AllTerms ? "All Terms" : Model.TermName)
+        </div>
+
+        <!-- Student info block -->
+        <div class="student-block">
+            <div><span class="lbl">Student Name: </span><span class="val">@Model.StudentFullName</span></div>
+            <div><span class="lbl">Student No.: </span><span class="val">@Model.StudentNumber</span></div>
+            <div><span class="lbl">Grade: </span><span class="val">@Model.GradeName</span></div>
+            <div><span class="lbl">Statement Date: </span><span class="val">@Model.GeneratedDate.ToLocalTime().ToString("dd MMM yyyy")</span></div>
+            <div><span class="lbl">Issued By: </span><span class="val">@Model.IssuedBy</span></div>
+            <div><span class="lbl">Period: </span><span class="val">@(Model.AllTerms ? "All Academic Terms" : Model.TermName)</span></div>
+        </div>
+
+        <!-- Ledger table -->
+        <table class="ledger-table">
+            <thead>
+                <tr>
+                    <th style="width:11%">Date</th>
+                    <th style="width:13%">Type</th>
+                    <th>Narration</th>
+                    <th class="num" style="width:11%">Debit</th>
+                    <th class="num" style="width:11%">Credit</th>
+                    <th class="num" style="width:12%">Balance</th>
+                    <th style="width:13%">Mode</th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model.OpeningBalance != 0)
+                {
+                    <tr>
+                        <td class="text-muted-sm">—</td>
+                        <td><em>Opening</em></td>
+                        <td colspan="3"><em>Opening Balance</em></td>
+                        <td class="num fw-bold @(Model.OpeningBalance > 0 ? "text-red" : Model.OpeningBalance < 0 ? "text-green" : "text-muted-sm")">
+                            @Model.OpeningBalance.ToString("N2")
+                        </td>
+                        <td></td>
+                    </tr>
+                }
+                @if (!Model.Transactions.Any())
+                {
+                    <tr><td colspan="7" style="text-align:center;color:#888;padding:16px;">No transactions found for this period.</td></tr>
+                }
+                @foreach (var line in Model.Transactions)
+                {
+                    <tr>
+                        <td>@line.Date.ToString("dd/MM/yyyy")</td>
+                        <td>@line.TransactionType</td>
+                        <td>@line.Narration</td>
+                        <td class="num @(line.DebitAmount > 0 ? "text-red" : "")">
+                            @(line.DebitAmount > 0 ? line.DebitAmount.ToString("N2") : "—")
+                        </td>
+                        <td class="num @(line.CreditAmount > 0 ? "text-green" : "")">
+                            @(line.CreditAmount > 0 ? line.CreditAmount.ToString("N2") : "—")
+                        </td>
+                        <td class="num fw-bold @(line.RunningBalance > 0 ? "text-red" : line.RunningBalance < 0 ? "text-green" : "text-muted-sm")">
+                            @line.RunningBalance.ToString("N2")
+                        </td>
+                        <td class="text-muted-sm">@(line.PaymentMode ?? "")</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="closing-row">
+                    <td colspan="5" style="text-align:right;">Closing Balance</td>
+                    <td class="num @(Model.ClosingBalance > 0 ? "text-red" : Model.ClosingBalance < 0 ? "text-green" : "text-muted-sm")">
+                        @Model.ClosingBalance.ToString("N2")
+                    </td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        <!-- Footer -->
+        <div class="footer-bar">
+            <p><strong>@Model.SchoolName</strong> &mdash; Student Financial Services</p>
+            <p>This is a computer-generated statement. For queries, contact the school accounts office.</p>
+        </div>
+    </div>
+</body>
+</html>

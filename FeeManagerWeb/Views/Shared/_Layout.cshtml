@@ -1,0 +1,181 @@
+﻿@inject FeeManagerInfrastructure.Tenancy.ITenantContext TenantContext
+@inject FeeManagerInfrastructure.Data.FeeManagerDbContext DbContext
+@using System.Linq
+@{
+    string? tenantDisplayName = null;
+    bool isSuperAdmin = User.IsInRole("SuperAdmin");
+    if (User.Identity?.IsAuthenticated == true)
+    {
+        var currentTenantId = TenantContext?.CurrentTenantId;
+        if (currentTenantId.HasValue && currentTenantId.Value > 1)
+        {
+            tenantDisplayName = DbContext.Tenants
+                .Where(t => t.Id == currentTenantId.Value)
+                .Select(t => t.Name)
+                .FirstOrDefault();
+        }
+        else if (isSuperAdmin)
+        {
+            tenantDisplayName = "SuperAdmin";
+        }
+    }
+
+    string pageTitle = ViewData["Title"]?.ToString() ?? "FeeManagerApp";
+    string fullTitle = !string.IsNullOrWhiteSpace(tenantDisplayName) ? $"{pageTitle} — {tenantDisplayName}" : $"{pageTitle} — FeeManagerApp";
+
+    // Active-state helpers
+    string ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    bool IsCtrl(params string[] names) => names.Contains(ctrl, StringComparer.OrdinalIgnoreCase);
+    string NavLink(params string[] names) => "nav-link" + (IsCtrl(names) ? " active fw-semibold" : "");
+    string DropLink(params string[] names) => "nav-link dropdown-toggle" + (IsCtrl(names) ? " active fw-semibold" : "");
+    string DropItem(params string[] names) => "dropdown-item" + (IsCtrl(names) ? " active" : "");
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@fullTitle</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark bg-dark border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-area="" asp-controller="Home" asp-action="Index">
+                    <i class="fas fa-school me-1"></i>
+                    <span>FeeManagerApp</span>
+                    @if (!string.IsNullOrWhiteSpace(tenantDisplayName))
+                    {
+                        <span class="badge bg-secondary fw-normal ms-1 d-none d-md-inline">@tenantDisplayName</span>
+                    }
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse"
+                        aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-lg-inline-flex justify-content-between">
+                    <ul class="navbar-nav flex-grow-1 align-items-lg-center gap-1">
+                        <li class="nav-item">
+                            <a class="@NavLink("Home")" asp-area="" asp-controller="Home" asp-action="Index">
+                                <i class="fas fa-home me-1"></i>Home
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="@NavLink("Student")" asp-area="" asp-controller="Student" asp-action="Index">
+                                <i class="fas fa-user-graduate me-1"></i>Students
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="@NavLink("Staff")" asp-area="" asp-controller="Staff" asp-action="Index">
+                                <i class="fas fa-chalkboard-teacher me-1"></i>Staff
+                            </a>
+                        </li>
+
+                        <!-- Academic dropdown -->
+                        <li class="nav-item dropdown">
+                            <a class="@DropLink("Grade","AcademicPeriod")" href="#" role="button"
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-graduation-cap me-1"></i>Academic
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-dark">
+                                <li>
+                                    <a class="@DropItem("Grade")" asp-area="" asp-controller="Grade" asp-action="Index">
+                                        <i class="fas fa-layer-group me-2"></i>Grades
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="@DropItem("AcademicPeriod")" asp-area="" asp-controller="AcademicPeriod" asp-action="Index">
+                                        <i class="fas fa-calendar-alt me-2"></i>Academic Periods
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+
+                        <!-- Examinations dropdown -->
+                        <li class="nav-item dropdown">
+                            <a class="@DropLink("Examinations","ScoreEntry","ReportCard","SubjectAdmin")" href="#" role="button"
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-clipboard-list me-1"></i>Examinations
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-dark">
+                                <li>
+                                    <a class="@DropItem("SubjectAdmin")" asp-area="" asp-controller="SubjectAdmin" asp-action="Subjects">
+                                        <i class="fas fa-book me-2"></i>Subjects
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="@DropItem("SubjectAdmin")" asp-area="" asp-controller="SubjectAdmin" asp-action="GradeScale">
+                                        <i class="fas fa-chart-bar me-2"></i>Grade Scales
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    <a class="@DropItem("ScoreEntry")" asp-area="" asp-controller="ScoreEntry" asp-action="Index">
+                                        <i class="fas fa-pen me-2"></i>Score Entry
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="@DropItem("Examinations")" asp-area="" asp-controller="Examinations" asp-action="Index">
+                                        <i class="fas fa-lock me-2"></i>Score Sheets (Admin)
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="@DropItem("ReportCard")" asp-area="" asp-controller="ReportCard" asp-action="View">
+                                        <i class="fas fa-file-alt me-2"></i>Report Cards
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+
+                        <!-- Finance dropdown -->
+                        <li class="nav-item dropdown">
+                            <a class="@DropLink("StudentAccount","BillSchedule","StudentService")" href="#" role="button"
+                               data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="fas fa-coins me-1"></i>Finance
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-dark">
+                                <li>
+                                    <a class="@DropItem("StudentAccount")" asp-area="" asp-controller="StudentAccount" asp-action="Index">
+                                        <i class="fas fa-wallet me-2"></i>Fee Accounts
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="@DropItem("BillSchedule")" asp-area="" asp-controller="BillSchedule" asp-action="Dashboard">
+                                        <i class="fas fa-file-invoice-dollar me-2"></i>Billing
+                                    </a>
+                                </li>
+                                <li>
+                                    <a class="@DropItem("StudentService")" asp-area="" asp-controller="StudentService" asp-action="Dashboard">
+                                        <i class="fas fa-concierge-bell me-2"></i>Student Services
+                                    </a>
+                                </li>
+                            </ul>
+                        </li>
+                    </ul>
+                    @await Html.PartialAsync("_LoginPartial")
+                </div>
+            </div>
+        </nav>
+    </header>
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <footer class="border-top footer text-muted">
+        <div class="container">
+            &copy; 2025 - FeeManagerApp - <a asp-area="" asp-controller="Home" asp-action="Privacy">Privacy</a>
+        </div>
+    </footer>
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

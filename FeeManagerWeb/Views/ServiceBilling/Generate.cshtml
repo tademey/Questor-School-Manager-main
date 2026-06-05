@@ -1,0 +1,76 @@
+@{
+    ViewData["Title"] = "Generate Service Bills";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <h2><i class="fas fa-file-invoice me-2"></i>Generate Service Bills</h2>
+            
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-triangle me-2"></i>@ViewBag.Error
+                </div>
+            }
+
+            <div class="card">
+                <div class="card-header">
+                    <h5>Billing Parameters</h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Generate" method="post">
+                        <div class="row">
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="studentId" class="form-label">Student ID (Optional)</label>
+                                    <input type="number" class="form-control" id="studentId" name="studentId" 
+                                           placeholder="Leave empty for all students">
+                                    <div class="form-text">Enter a specific student ID or leave empty to generate for all students</div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="frequency" class="form-label">Billing Frequency</label>
+                                    <select class="form-select" id="frequency" name="frequency" required>
+                                        @foreach (var freq in ViewBag.BillingFrequencies)
+                                        {
+                                            <option value="@freq.Value">@freq.Text</option>
+                                        }
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="mb-3">
+                                    <label for="billingDate" class="form-label">Billing Date</label>
+                                    <input type="date" class="form-control" id="billingDate" name="billingDate" 
+                                           value="@DateTime.Today.ToString("yyyy-MM-dd")" required>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-play me-1"></i>Generate Bills
+                                </button>
+                                <a asp-action="Index" class="btn btn-secondary ms-2">
+                                    <i class="fas fa-arrow-left me-1"></i>Back
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <div class="alert alert-info mt-3">
+                <h6><i class="fas fa-lightbulb me-2"></i>How Billing Rules Work:</h6>
+                <ul class="mb-0">
+                    <li><strong>Price Multiplier = 1.0:</strong> Standard rate (no change)</li>
+                    <li><strong>Price Multiplier < 1.0:</strong> Discount (e.g., 0.8 = 20% discount)</li>
+                    <li><strong>Price Multiplier > 1.0:</strong> Surcharge (e.g., 1.2 = 20% surcharge)</li>
+                    <li><strong>Different frequencies:</strong> Monthly, weekly, daily rates may have different rules</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,208 @@
+@using FeeManagerApplication.AcademicPeriod.DTOs
+@{
+    ViewData["Title"] = "Academic Period Management";
+    var currentYear = ViewBag.CurrentYear as AcademicYearDTO;
+    var currentTerm = ViewBag.CurrentTerm as AcademicTermDTO;
+    var currentYearTerms = ViewBag.CurrentYearTerms as IEnumerable<AcademicTermDTO>;
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>Academic Period Management</h2>
+            </div>
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    @TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <div class="row">
+                <!-- Current Academic Year -->
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">Current Academic Year</h5>
+                            <a asp-action="CreateYear" class="btn btn-primary btn-sm">
+                                <i class="fas fa-plus"></i> New Year
+                            </a>
+                        </div>
+                        <div class="card-body">
+                            @if (currentYear != null)
+                            {
+                                <h6 class="card-title">@currentYear.YearName</h6>
+                                <p class="card-text">
+                                    <strong>Start Date:</strong> @currentYear.StartDate.ToString("MMM dd, yyyy")<br>
+                                    <strong>End Date:</strong> @currentYear.EndDate.ToString("MMM dd, yyyy")<br>
+                                    <strong>Status:</strong> <span class="badge bg-success">Active</span>
+                                </p>
+                                <div class="d-grid gap-1">
+                                    <a asp-action="EditYear" asp-route-id="@currentYear.Id" class="btn btn-outline-warning btn-sm">
+                                        <i class="fas fa-edit"></i> Edit Year
+                                    </a>
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-muted">No academic year is currently active.</p>
+                                <a asp-action="CreateYear" class="btn btn-primary">Create Academic Year</a>
+                            }
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Current Academic Term -->
+                <div class="col-md-6">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">Current Academic Term</h5>
+                            @if (currentYear != null)
+                            {
+                                <a asp-action="CreateTerm" class="btn btn-success btn-sm">
+                                    <i class="fas fa-plus"></i> New Term
+                                </a>
+                            }
+                        </div>
+                        <div class="card-body">
+                            @if (currentTerm != null)
+                            {
+                                <h6 class="card-title">@currentTerm.TermFullName</h6>
+                                <p class="card-text">
+                                    <strong>Term Number:</strong> @currentTerm.TermNumber<br>
+                                    <strong>Start Date:</strong> @currentTerm.StartDate.ToString("MMM dd, yyyy")<br>
+                                    <strong>End Date:</strong> @currentTerm.EndDate.ToString("MMM dd, yyyy")<br>
+                                    <strong>Status:</strong> <span class="badge bg-success">Active</span>
+                                </p>
+                                <div class="d-grid gap-1">
+                                    <a asp-action="EditTerm" asp-route-id="@currentTerm.Id" class="btn btn-outline-warning btn-sm">
+                                        <i class="fas fa-edit"></i> Edit Term
+                                    </a>
+                                </div>
+                            }
+                            else
+                            {
+                                <p class="text-muted">No academic term is currently active.</p>
+                                @if (currentYear != null)
+                                {
+                                    <a asp-action="CreateTerm" class="btn btn-success">Create Academic Term</a>
+                                }
+                                else
+                                {
+                                    <p class="text-warning">Create an academic year first.</p>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Current Year Academic Terms -->
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">
+                                @if (currentYear != null)
+                                {
+                                    <span>Academic Terms for @currentYear.YearName</span>
+                                }
+                                else
+                                {
+                                    <span>Academic Terms</span>
+                                }
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            @if (currentYearTerms != null && currentYearTerms.Any())
+                            {
+                                <div class="table-responsive">
+                                    <table class="table table-hover">
+                                        <thead>
+                                            <tr>
+                                                <th>Term</th>
+                                                <th>Start Date</th>
+                                                <th>End Date</th>
+                                                <th>Status</th>
+                                                <th>Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            @foreach (var term in currentYearTerms.OrderByDescending(t => t.TermNumber))
+                                            {
+                                                <tr>
+                                                    <td><strong>@term.TermName</strong></td>
+                                                    <td>@term.StartDate.ToString("MMM dd, yyyy")</td>
+                                                    <td>@term.EndDate.ToString("MMM dd, yyyy")</td>
+                                                    <td>
+                                                        @if (term.CurrentTerm)
+                                                        {
+                                                            <span class="badge bg-success">Active</span>
+                                                        }
+                                                        else
+                                                        {
+                                                            <span class="badge bg-secondary">Inactive</span>
+                                                        }
+                                                    </td>
+                                                    <td>
+                                                        <a asp-action="EditTerm" asp-route-id="@term.Id" class="btn btn-sm btn-outline-warning">
+                                                            <i class="fas fa-edit"></i> Edit Dates
+                                                        </a>
+                                                    </td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else if (currentYear != null)
+                            {
+                                <p class="text-muted">No academic terms found for the current year.</p>
+                                <a asp-action="CreateTerm" class="btn btn-success">Create First Term</a>
+                            }
+                            else
+                            {
+                                <p class="text-muted">Create an academic year first to add terms.</p>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="row mt-4">
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="mb-0">Quick Actions</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="d-grid gap-2 d-md-flex">
+                                <a asp-action="CreateYear" class="btn btn-outline-primary">
+                                    <i class="fas fa-calendar-alt"></i> Create New Academic Year
+                                </a>
+                                @if (currentYear != null)
+                                {
+                                    <a asp-action="CreateTerm" class="btn btn-outline-success">
+                                        <i class="fas fa-calendar-week"></i> Create New Term
+                                    </a>
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

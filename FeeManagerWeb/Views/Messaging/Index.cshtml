@@ -1,0 +1,319 @@
+@model FeeManagerWeb.Models.MessagingHistoryViewModel
+@{
+    ViewData["Title"] = "SMS History";
+}
+
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>SMS History</h2>
+        <a asp-action="SendSms" class="btn btn-primary">
+            <i class="bi bi-send"></i> Send New SMS
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <form method="get" asp-action="Index" class="row g-3">
+                <div class="col-md-3">
+                    <label for="direction" class="form-label">Direction</label>
+                    <select name="direction" id="direction" class="form-select">
+                        <option value="">All</option>
+                        <option value="outgoing" selected="@(Context.Request.Query["direction"] == "outgoing")">Outgoing</option>
+                        <option value="incoming" selected="@(Context.Request.Query["direction"] == "incoming")">Incoming</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="status" class="form-label">Status (Outgoing)</label>
+                    <select name="status" id="status" class="form-select">
+                        <option value="">All</option>
+                        <option value="Pending" selected="@(Context.Request.Query["status"] == "Pending")">Pending</option>
+                        <option value="Sending" selected="@(Context.Request.Query["status"] == "Sending")">Sending</option>
+                        <option value="Sent" selected="@(Context.Request.Query["status"] == "Sent")">Sent</option>
+                        <option value="Failed" selected="@(Context.Request.Query["status"] == "Failed")">Failed</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label for="phone" class="form-label">Phone Number</label>
+                    <input type="text" name="phone" id="phone" class="form-control" value="@Context.Request.Query["phone"]" placeholder="Search phone...">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">&nbsp;</label>
+                    <div>
+                        <button type="submit" class="btn btn-secondary">
+                            <i class="bi bi-search"></i> Filter
+                        </button>
+                        <a asp-action="Index" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i> Clear
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-white bg-primary">
+                <div class="card-body">
+                    <h5 class="card-title">Total Sent</h5>
+                    <p class="card-text fs-3">@Model.TotalSent</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-warning">
+                <div class="card-body">
+                    <h5 class="card-title">Pending</h5>
+                    <p class="card-text fs-3">@Model.TotalPending</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-danger">
+                <div class="card-body">
+                    <h5 class="card-title">Failed</h5>
+                    <p class="card-text fs-3">@Model.TotalFailed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-white bg-success">
+                <div class="card-body">
+                    <h5 class="card-title">Received</h5>
+                    <p class="card-text fs-3">@Model.TotalReceived</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Outgoing Messages -->
+    @if (Model.OutgoingMessages.Any())
+    {
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Outgoing Messages (@Model.TotalOutgoing)</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>To</th>
+                                <th>Message</th>
+                                <th>Status</th>
+                                <th>Retry</th>
+                                <th>Type</th>
+                                <th>Sent By</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var msg in Model.OutgoingMessages)
+                            {
+                                <tr>
+                                    <td>
+                                        <small>@msg.CreatedAtUtc.ToLocalTime().ToString("g")</small>
+                                    </td>
+                                    <td>
+                                        <strong>@msg.ToPhone</strong>
+                                    </td>
+                                    <td>
+                                        <div style="max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                            @msg.MessageText
+                                        </div>
+                                    </td>
+                                    <td>
+                                        @if (msg.Status == FeeManagerDomain.Common.Messaging.SmsQueueStatus.Sent)
+                                        {
+                                            <span class="badge bg-success">Sent</span>
+                                            @if (msg.SentAtUtc.HasValue)
+                                            {
+                                                <br /><small class="text-muted">@msg.SentAtUtc.Value.ToLocalTime().ToString("g")</small>
+                                            }
+                                        }
+                                        else if (msg.Status == FeeManagerDomain.Common.Messaging.SmsQueueStatus.Failed)
+                                        {
+                                            <span class="badge bg-danger">Failed</span>
+                                            @if (!string.IsNullOrEmpty(msg.ErrorMessage))
+                                            {
+                                                <br /><small class="text-danger" title="@msg.ErrorMessage">@msg.ErrorMessage.Substring(0, Math.Min(50, msg.ErrorMessage.Length))...</small>
+                                            }
+                                        }
+                                        else if (msg.Status == FeeManagerDomain.Common.Messaging.SmsQueueStatus.Sending)
+                                        {
+                                            <span class="badge bg-info">Sending</span>
+                                        }
+                                        else if (msg.Status == FeeManagerDomain.Common.Messaging.SmsQueueStatus.Pending)
+                                        {
+                                            <span class="badge bg-warning">Pending</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-secondary">@msg.Status</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        @msg.RetryCount / @msg.MaxRetries
+                                        @if (msg.NextRetryAtUtc.HasValue && msg.Status == FeeManagerDomain.Common.Messaging.SmsQueueStatus.Pending)
+                                        {
+                                            <br /><small class="text-muted">Next: @msg.NextRetryAtUtc.Value.ToLocalTime().ToString("t")</small>
+                                        }
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">@msg.MessageType</small>
+                                    </td>
+                                    <td>
+                                        <small>@(msg.CreatedBy ?? "System")</small>
+                                    </td>
+                                    <td>
+                                        @if (msg.Status == FeeManagerDomain.Common.Messaging.SmsQueueStatus.Failed || msg.Status == FeeManagerDomain.Common.Messaging.SmsQueueStatus.Pending)
+                                        {
+                                            <button class="btn btn-sm btn-outline-primary" onclick="retryMessage('@msg.Id')">
+                                                <i class="bi bi-arrow-clockwise"></i>
+                                            </button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                @if (Model.TotalOutgoingPages > 1)
+                {
+                    <nav aria-label="Outgoing messages pagination">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item @(Model.CurrentOutgoingPage == 1 ? "disabled" : "")">
+                                <a class="page-link" href="?outgoingPage=@(Model.CurrentOutgoingPage - 1)@(Model.GetQueryString())">Previous</a>
+                            </li>
+                            @for (int i = 1; i <= Model.TotalOutgoingPages; i++)
+                            {
+                                <li class="page-item @(i == Model.CurrentOutgoingPage ? "active" : "")">
+                                    <a class="page-link" href="?outgoingPage=@i@(Model.GetQueryString())">@i</a>
+                                </li>
+                            }
+                            <li class="page-item @(Model.CurrentOutgoingPage == Model.TotalOutgoingPages ? "disabled" : "")">
+                                <a class="page-link" href="?outgoingPage=@(Model.CurrentOutgoingPage + 1)@(Model.GetQueryString())">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            </div>
+        </div>
+    }
+
+    <!-- Incoming Messages -->
+    @if (Model.IncomingMessages.Any())
+    {
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">Incoming Messages (@Model.TotalIncoming)</h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>From</th>
+                                <th>Message</th>
+                                <th>Status</th>
+                                <th>Note</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var msg in Model.IncomingMessages)
+                            {
+                                <tr class="@(msg.IsProcessed ? "" : "table-warning")">
+                                    <td>
+                                        <small>@msg.ReceivedAtUtc.ToLocalTime().ToString("g")</small>
+                                    </td>
+                                    <td>
+                                        <strong>@msg.FromPhone</strong>
+                                    </td>
+                                    <td>
+                                        @msg.MessageText
+                                    </td>
+                                    <td>
+                                        @if (msg.IsProcessed)
+                                        {
+                                            <span class="badge bg-success">Processed</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-warning">Unprocessed</span>
+                                        }
+                                    </td>
+                                    <td>
+                                        <small class="text-muted">@(msg.ProcessedNote ?? "-")</small>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                @if (Model.TotalIncomingPages > 1)
+                {
+                    <nav aria-label="Incoming messages pagination">
+                        <ul class="pagination justify-content-center">
+                            <li class="page-item @(Model.CurrentIncomingPage == 1 ? "disabled" : "")">
+                                <a class="page-link" href="?incomingPage=@(Model.CurrentIncomingPage - 1)@(Model.GetQueryString())">Previous</a>
+                            </li>
+                            @for (int i = 1; i <= Model.TotalIncomingPages; i++)
+                            {
+                                <li class="page-item @(i == Model.CurrentIncomingPage ? "active" : "")">
+                                    <a class="page-link" href="?incomingPage=@i@(Model.GetQueryString())">@i</a>
+                                </li>
+                            }
+                            <li class="page-item @(Model.CurrentIncomingPage == Model.TotalIncomingPages ? "disabled" : "")">
+                                <a class="page-link" href="?incomingPage=@(Model.CurrentIncomingPage + 1)@(Model.GetQueryString())">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                }
+            </div>
+        </div>
+    }
+
+    @if (!Model.OutgoingMessages.Any() && !Model.IncomingMessages.Any())
+    {
+        <div class="alert alert-info text-center">
+            <i class="bi bi-inbox fs-1"></i>
+            <p class="mb-0 mt-2">No messages found. <a asp-action="SendSms">Send your first SMS</a></p>
+        </div>
+    }
+</div>
+
+@section Scripts {
+    <script>
+        function retryMessage(messageId) {
+            if (confirm('Retry sending this message?')) {
+                fetch('/Messaging/Retry?id=' + messageId, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    }
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Message queued for retry');
+                        location.reload();
+                    } else {
+                        alert('Failed to retry: ' + data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('An error occurred');
+                });
+            }
+        }
+    </script>
+}

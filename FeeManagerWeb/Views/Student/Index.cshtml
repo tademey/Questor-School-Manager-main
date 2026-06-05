@@ -1,0 +1,396 @@
+@model FeeManagerApplication.Students.DTOs.StudentListDTO
+@{
+    ViewData["Title"] = "Student Management";
+    var grades = ViewBag.Grades as IEnumerable<SelectListItem>;
+    var levels = ViewBag.Levels as IEnumerable<SelectListItem>;
+    var selectedGradeId = ViewBag.SelectedGradeId as long?;
+    var selectedLevelId = ViewBag.SelectedLevelId as long?;
+    var searchText = ViewBag.SearchText as string;
+    var sortBy = ViewBag.SortBy as string;
+    var sortDesc = ViewBag.SortDesc as bool?;
+    var currentPage = ViewBag.CurrentPage as int? ?? 1;
+    var isInactiveView = ViewBag.IsInactiveView as bool? ?? false;
+}
+
+@* Centralized permission flags *@
+@{
+    bool canCreate = User.IsInRole("Administrator") || User.IsInRole("TenantAdmin") || User.IsInRole("Manager") || User.IsInRole("Accountant");
+    bool canEdit = canCreate;
+    bool canDeactivate = canCreate;
+    bool canDelete = User.IsInRole("Administrator") || User.IsInRole("TenantAdmin") || User.IsInRole("Manager");
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>
+                    <i class="fas fa-users me-2"></i>
+                    @(isInactiveView ? "Inactive Students" : "Student Management")
+                </h2>
+                <div>
+                    <a asp-action="Index" class="btn @(!isInactiveView ? "btn-primary" : "btn-outline-primary") me-2">
+                        <i class="fas fa-user-check me-1"></i>Active Students
+                    </a>
+                    <a asp-action="Inactive" class="btn @(isInactiveView ? "btn-primary" : "btn-outline-primary") me-2">
+                        <i class="fas fa-user-times me-1"></i>Inactive Students
+                    </a>
+                    @if (canCreate)
+                    {
+                        <a asp-action="Create" class="btn btn-success">
+                            <i class="fas fa-plus-circle me-1"></i>Add New Student
+                        </a>
+                    }
+                </div>
+            </div>
+
+            @* Messages *@
+            @if (ViewBag.SuccessMessage != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>@ViewBag.SuccessMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            
+            @if (ViewBag.ErrorMessage != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>@ViewBag.ErrorMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            @* Statistics Cards *@
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body">
+                            <div class="d-flex justify-content-between">
+                                <div>
+                                    <h5>Total @(isInactiveView ? "Inactive" : "Active")</h5>
+                                    <h3>@Model.TotalCount</h3>
+                                </div>
+                                <i class="fas fa-users fa-2x"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                @if (!isInactiveView)
+                {
+                    <div class="col-md-4">
+                        <div class="card bg-success text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h5>Active Students</h5>
+                                        <h3>@Model.ActiveCount</h3>
+                                    </div>
+                                    <i class="fas fa-user-check fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-info text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h5>Inactive Students</h5>
+                                        <h3>@Model.InactiveCount</h3>
+                                    </div>
+                                    <i class="fas fa-user-times fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @* Filters Card *@
+            <div class="card mb-4">
+                <div class="card-body">
+                    <form method="get" asp-action="@(isInactiveView ? "Inactive" : "Index")" id="filterForm">
+                        <input type="hidden" name="page" id="pageInput" value="@currentPage" />
+                        <input type="hidden" name="sortBy" id="sortByInput" value="@sortBy" />
+                        <input type="hidden" name="sortDesc" id="sortDescInput" value="@sortDesc" />
+                        
+                        <div class="row">
+                            <div class="col-md-3">
+                                <label class="form-label"><i class="fas fa-layer-group me-1"></i>Level</label>
+                                <select name="levelId" id="levelId" class="form-select">
+                                    <option value="">All Levels</option>
+                                    @if (levels != null)
+                                    {
+                                        @foreach (var level in levels)
+                                        {
+                                            <option value="@level.Value" selected="@level.Selected">@level.Text</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label"><i class="fas fa-graduation-cap me-1"></i>Grade</label>
+                                <select name="gradeId" id="gradeId" class="form-select">
+                                    <option value="">All Grades</option>
+                                    @if (grades != null)
+                                    {
+                                        @foreach (var grade in grades)
+                                        {
+                                            <option value="@grade.Value" selected="@grade.Selected">@grade.Text</option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                            @if (isInactiveView)
+                            {
+                                <div class="col-md-3">
+                                    <label class="form-label"><i class="fas fa-info-circle me-1"></i>Reason</label>
+                                    <select name="inactiveReason" id="inactiveReason" class="form-select">
+                                        <option value="">All Reasons</option>
+                                        @foreach (var reason in Enum.GetValues(typeof(FeeManagerDomain.Students.StudentInactiveReason)))
+                                        {
+                                            <option value="@((int)reason)" selected="@(ViewBag.SelectedInactiveReason?.ToString() == ((int)reason).ToString())">@reason</option>
+                                        }
+                                    </select>
+                                </div>
+                            }
+                            <div class="col-md-@(isInactiveView ? "3" : "4")">
+                                <label class="form-label"><i class="fas fa-search me-1"></i>Search</label>
+                                <div class="input-group">
+                                    <input type="text" name="searchText" id="searchText" class="form-control" 
+                                           placeholder="Name, Student #, or Admission #" value="@searchText" />
+                                    <button type="submit" class="btn btn-primary">
+                                        <i class="fas fa-search"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label">&nbsp;</label>
+                                <a href="@(isInactiveView ? Url.Action("Inactive") : Url.Action("Index"))" class="btn btn-outline-secondary w-100">
+                                    <i class="fas fa-times me-1"></i>Clear
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            @* Students Table *@
+            @if (Model.Students.Any())
+            {
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5 class="card-title mb-0">
+                            <i class="fas fa-table me-2"></i>Student List
+                            @if (!string.IsNullOrWhiteSpace(Model.FilterGradeName))
+                            {
+                                <span class="badge bg-light text-dark">@Model.FilterGradeName</span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(Model.FilterLevelName))
+                            {
+                                <span class="badge bg-info">@Model.FilterLevelName</span>
+                            }
+                            <span class="badge bg-light text-dark ms-2">@Model.TotalCount students</span>
+                        </h5>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-hover mb-0" id="studentsTable">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th class="sortable" data-sort="StudentNumber" style="cursor: pointer;">
+                                            Student # <i class="fas fa-sort"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="AdmissionNumber" style="cursor: pointer;">
+                                            Admission # <i class="fas fa-sort"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="LastName" style="cursor: pointer;">
+                                            Full Name <i class="fas fa-sort"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="Sex" style="cursor: pointer;">
+                                            Sex <i class="fas fa-sort"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="DateOfBirth" style="cursor: pointer;">
+                                            Age / DOB <i class="fas fa-sort"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="Grade" style="cursor: pointer;">
+                                            Grade <i class="fas fa-sort"></i>
+                                        </th>
+                                        <th>Level</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var student in Model.Students)
+                                    {
+                                        <tr class="@(student.IsActive ? "" : "table-secondary")">
+                                            <td><strong class="text-primary">@student.StudentNumber</strong></td>
+                                            <td>@student.AdmissionNumber</td>
+                                            <td><strong>@student.FullName</strong></td>
+                                            <td>@student.Sex</td>
+                                            <td>
+                                                @student.Age yrs
+                                                <small class="d-block text-muted">@student.DateOfBirth.ToString("MMM dd, yyyy")</small>
+                                            </td>
+                                            <td>@student.GradeName</td>
+                                            <td>@student.LevelName</td>
+                                            <td>
+                                                @if (student.IsActive)
+                                                {
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-check-circle"></i> Active
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">
+                                                        <i class="fas fa-times-circle"></i> @student.InactiveReasonText
+                                                    </span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="btn-group btn-group-sm">
+                                                    <a asp-action="Details" asp-route-id="@student.ID" class="btn btn-info btn-sm" title="View Details">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    @if (canEdit && student.IsActive)
+                                                    {
+                                                        <a asp-action="Edit" asp-route-id="@student.ID" class="btn btn-warning btn-sm" title="Edit">
+                                                            <i class="fas fa-edit"></i>
+                                                        </a>
+                                                    }
+                                                    <a href="@Url.Action("StudentSummary", "StudentServiceSubscription", new { studentId = student.ID })" 
+                                                       class="btn btn-success btn-sm" title="Services">
+                                                        <i class="fas fa-cogs"></i>
+                                                    </a>
+                                                    @if (canDeactivate)
+                                                    {
+                                                        @if (student.IsActive)
+                                                        {
+                                                            <a asp-action="DeactivateStudent" asp-route-id="@student.ID" class="btn btn-secondary btn-sm" title="Deactivate">
+                                                                <i class="fas fa-user-times"></i>
+                                                            </a>
+                                                        }
+                                                        else
+                                                        {
+                                                            <form asp-action="ActivateStudent" asp-route-id="@student.ID" method="post" style="display:inline;">
+                                                                <button type="submit" class="btn btn-success btn-sm" title="Activate" 
+                                                                        onclick="return confirm('Are you sure you want to activate this student?')">
+                                                                    <i class="fas fa-user-check"></i>
+                                                                </button>
+                                                            </form>
+                                                        }
+                                                    }
+                                                    @if (canDelete && !student.IsActive)
+                                                    {
+                                                        <a asp-action="Delete" asp-route-id="@student.ID" class="btn btn-danger btn-sm" 
+                                                           onclick="return confirm('Are you sure you want to delete this student?')" title="Delete">
+                                                            <i class="fas fa-trash"></i>
+                                                        </a>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    @* Pagination *@
+                    @if (Model.TotalPages > 1)
+                    {
+                        <div class="card-footer">
+                            <nav>
+                                <ul class="pagination justify-content-center mb-0">
+                                    <li class="page-item @(Model.CurrentPage == 1 ? "disabled" : "")">
+                                        <a class="page-link" href="#" onclick="submitPageForm(@(Model.CurrentPage - 1)); return false;">Previous</a>
+                                    </li>
+                                    
+                                    @for (int i = 1; i <= Model.TotalPages; i++)
+                                    {
+                                        <li class="page-item @(i == Model.CurrentPage ? "active" : "")">
+                                            <a class="page-link" href="#" onclick="submitPageForm(@i); return false;">@i</a>
+                                        </li>
+                                    }
+                                    
+                                    <li class="page-item @(Model.CurrentPage == Model.TotalPages ? "disabled" : "")">
+                                        <a class="page-link" href="#" onclick="submitPageForm(@(Model.CurrentPage + 1)); return false;">Next</a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    No students found. @(canCreate ? "Click 'Add New Student' to create one." : "")
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        function submitPageForm(page) {
+            document.getElementById('pageInput').value = page;
+            document.getElementById('filterForm').submit();
+        }
+
+        function submitFilterForm() {
+            document.getElementById('pageInput').value = 1;
+            document.getElementById('filterForm').submit();
+        }
+
+        function sortTable(column) {
+            const sortByInput = document.getElementById('sortByInput');
+            const sortDescInput = document.getElementById('sortDescInput');
+            const currentSort = sortByInput.value;
+            const currentDesc = sortDescInput.value === 'true';
+
+            if (currentSort === column) {
+                sortDescInput.value = currentDesc ? 'false' : 'true';
+            } else {
+                sortByInput.value = column;
+                sortDescInput.value = 'false';
+            }
+
+            document.getElementById('pageInput').value = 1;
+            document.getElementById('filterForm').submit();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const filterElements = document.querySelectorAll('#levelId, #gradeId, #inactiveReason');
+            const searchInput = document.getElementById('searchText');
+
+            filterElements.forEach(function(element) {
+                element.addEventListener('change', function() {
+                    submitFilterForm();
+                });
+            });
+
+            if (searchInput) {
+                searchInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        submitFilterForm();
+                    }
+                });
+            }
+
+            const sortableHeaders = document.querySelectorAll('.sortable');
+            sortableHeaders.forEach(function(header) {
+                header.addEventListener('click', function() {
+                    const sortColumn = this.getAttribute('data-sort');
+                    sortTable(sortColumn);
+                });
+            });
+        });
+    </script>
+}

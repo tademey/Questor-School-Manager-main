@@ -1,0 +1,198 @@
+@model IReadOnlyList<FeeManagerApplication.StudentServices.DTOs.ServiceSubscriptionDTO>
+@{
+    ViewData["Title"] = $"Service Summary - {ViewBag.StudentName}";
+    string studentName = ViewBag.StudentName ?? "";
+    string studentNumber = ViewBag.StudentNumber ?? "";
+    Guid studentId = (Guid)(ViewBag.StudentId ?? Guid.Empty);
+    var activeSubscriptions = Model.Where(s => s.Status == "Active").ToList();
+    var totalMonthlyCharges = activeSubscriptions.Sum(s => s.EffectivePrice);
+    var chargesByCategory = activeSubscriptions.GroupBy(s => s.ServiceCategory).ToDictionary(g => g.Key, g => g.Sum(s => s.EffectivePrice));
+}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2><i class="fas fa-user-graduate me-2"></i>Service Summary</h2>
+        <h4 class="text-muted">@studentName (@studentNumber)</h4>
+    </div>
+    <div>
+        <a href="@Url.Action("Create", new { studentId = studentId })" class="btn btn-success">
+            <i class="fas fa-plus me-1"></i>Add Service
+        </a>
+        <a href="@Url.Action("Index", "Student")" class="btn btn-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Back to Students
+        </a>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+<div class="row mb-4">
+    <div class="col-md-4">
+        <div class="card border-primary">
+            <div class="card-body text-center">
+                <h5 class="card-title text-primary">Active Services</h5>
+                <h3 class="text-primary">@activeSubscriptions.Count</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-warning">
+            <div class="card-body text-center">
+                <h5 class="card-title text-warning">Monthly Charges</h5>
+                <h3 class="text-warning">₵@totalMonthlyCharges.ToString("N2")</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card border-info">
+            <div class="card-body text-center">
+                <h5 class="card-title text-info">Service Categories</h5>
+                <h3 class="text-info">@chargesByCategory.Count</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charges Breakdown -->
+@if (chargesByCategory.Any())
+{
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5><i class="fas fa-chart-pie me-2"></i>Charges by Category</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                @foreach (var category in chargesByCategory)
+                {
+                    <div class="col-md-6 col-lg-4 mb-3">
+                        <div class="d-flex justify-content-between align-items-center p-3 border rounded">
+                            <div>
+                                <strong>@category.Key</strong>
+                                <br><small class="text-muted">Monthly</small>
+                            </div>
+                            <div class="text-end">
+                                <h5 class="mb-0">₵@category.Value.ToString("N2")</h5>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}
+
+<!-- Active Subscriptions -->
+<div class="card">
+    <div class="card-header">
+        <h5><i class="fas fa-list me-2"></i>Active Service Subscriptions</h5>
+    </div>
+    <div class="card-body">
+        @if (activeSubscriptions.Any())
+        {
+            <div class="table-responsive">
+                <table class="table table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>Service</th>
+                            <th>Category</th>
+                            <th>Term</th>
+                            <th>Price</th>
+                            <th>Start Date</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var subscription in activeSubscriptions.OrderBy(s => s.ServiceCategory).ThenBy(s => s.ServiceName))
+                        {
+                            <tr>
+                                <td>
+                                    <strong>@subscription.ServiceName</strong>
+                                    @if (!string.IsNullOrEmpty(subscription.ConditionKey ?? subscription.SubscriptionLabel))
+                                    {
+                                        <br><small class="text-muted">@(subscription.ConditionKey ?? subscription.SubscriptionLabel)</small>
+                                    }
+                                </td>
+                                <td>
+                                    <span class="badge bg-secondary">@subscription.ServiceCategory</span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">@subscription.TermName</small>
+                                </td>
+                                <td>
+                                    @if ((subscription.CustomPrice ?? 0) > 0)
+                                    {
+                                        <strong class="text-primary">₵@subscription.CustomPrice!.Value.ToString("N2")</strong>
+                                        <br><small class="text-muted">Effective: ₵@subscription.EffectivePrice.ToString("N2")</small>
+                                    }
+                                    else
+                                    {
+                                        <strong>₵@subscription.EffectivePrice.ToString("N2")</strong>
+                                    }
+                                </td>
+                                <td>@subscription.StartDate.ToString("MMM dd, yyyy")</td>
+                                <td>
+                                    <span class="badge bg-success">@subscription.Status</span>
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a href="@Url.Action("Edit", new { id = subscription.Id })" 
+                                           class="btn btn-sm btn-outline-primary" title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        <form method="post" action="@Url.Action("Suspend", new { id = subscription.Id })" style="display: inline;">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-sm btn-outline-warning" 
+                                                    title="Suspend" onclick="return confirm('Are you sure you want to suspend this subscription?')">
+                                                <i class="fas fa-pause"></i>
+                                            </button>
+                                        </form>
+                                        <form method="post" action="@Url.Action("Terminate", new { id = subscription.Id })" style="display: inline;">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="endDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                                    title="Terminate" onclick="return confirm('Are you sure you want to terminate this subscription?')">
+                                                <i class="fas fa-stop"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="text-center py-5">
+                <i class="fas fa-user-times fa-3x text-muted mb-3"></i>
+                <h5 class="text-muted">No active services</h5>
+                <p class="text-muted">This student is not currently subscribed to any services.</p>
+                <a href="@Url.Action("Create", new { studentId = studentId })" class="btn btn-success">
+                    <i class="fas fa-plus me-1"></i>Add First Service
+                </a>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="card mt-4">
+    <div class="card-header">
+        <h6><i class="fas fa-lightning me-2"></i>Quick Actions</h6>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <a href="@Url.Action("Index", new { studentId = studentId })" class="btn btn-outline-info w-100 mb-2">
+                    <i class="fas fa-history me-1"></i>View Full Subscription History
+                </a>
+            </div>
+            <div class="col-md-6">
+                <a href="@Url.Action("Index", "StudentService")" class="btn btn-outline-primary w-100 mb-2">
+                    <i class="fas fa-cogs me-1"></i>Manage Available Services
+                </a>
+            </div>
+        </div>
+    </div>
+</div>

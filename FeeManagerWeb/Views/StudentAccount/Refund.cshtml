@@ -1,0 +1,185 @@
+@using FeeManagerApplication.Finance.DTOs
+@model ProcessRefundDTO
+@{
+    ViewData["Title"] = "Process Refund";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="card-title mb-0">
+                        <i class="fas fa-undo me-2"></i>Process Refund
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Refund" method="post" id="refundForm">
+                        @Html.AntiForgeryToken()
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="StudentNumber" class="form-label">
+                                        <i class="fas fa-user me-1"></i>Student Number *
+                                    </label>
+                                    <input asp-for="StudentNumber" class="form-control" placeholder="Enter student number" id="studentNumberInput" readonly />
+                                    <span asp-validation-for="StudentNumber" class="text-danger"></span>
+                                    <div class="form-text">Student's registration number</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">
+                                        <i class="fas fa-info-circle me-1"></i>Student Name
+                                    </label>
+                                    <input asp-for="StudentName" class="form-control" id="studentNameDisplay" readonly />
+                                    <div class="form-text">Student's full name (auto-populated)</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="Amount" class="form-label">
+                                        <i class="fas fa-money-bill me-1"></i>Refund Amount *
+                                    </label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">@await ViewContext.GetCurrencySymbolAsync()</span>
+                                        <input asp-for="Amount" class="form-control" id="amountInput" autocomplete="off" />
+                                    </div>
+                                    <span asp-validation-for="Amount" class="text-danger"></span>
+                                    <div class="form-text">Amount to refund to the student</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">
+                                        <i class="fas fa-wallet me-1"></i>Current Balance
+                                    </label>
+                                    <input type="text" class="form-control" id="currentBalanceDisplay" readonly />
+                                    <div class="form-text">Student's current account balance</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="mb-3">
+                                    <label asp-for="Description" class="form-label">
+                                        <i class="fas fa-comment me-1"></i>Refund Reason *
+                                    </label>
+                                    <textarea asp-for="Description" class="form-control" rows="3" placeholder="Enter the reason for this refund..."></textarea>
+                                    <span asp-validation-for="Description" class="text-danger"></span>
+                                    <div class="form-text">Provide a clear explanation for this refund</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-12">
+                                <div class="alert alert-warning" role="alert">
+                                    <i class="fas fa-exclamation-triangle me-2"></i>
+                                    <strong>Important:</strong> This action will create a refund entry and a reverse payment transaction. 
+                                    The student's account balance will be adjusted accordingly. Please ensure all details are correct before proceeding.
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="@Url.Action("Details", new { id = Model.StudentNumber })" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Details
+                            </a>
+                            <button type="submit" class="btn btn-warning" id="submitButton">
+                                <i class="fas fa-undo me-1"></i>Process Refund
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    
+    <script>
+        $(document).ready(function() {
+            // Format amount input — only reformat on blur to avoid cursor-jump mid-typing
+            $('#amountInput').on('focus', function() {
+                // Select all on focus so the user can start typing immediately
+                $(this).select();
+            }).on('blur', function() {
+                var raw = $(this).val().trim();
+                var num = parseFloat(raw);
+                if (!isNaN(num) && num > 0) {
+                    $(this).val(num.toFixed(2));
+                } else {
+                    $(this).val('');
+                }
+            });
+
+            // Load student balance on page load
+            var studentNumber = $('#studentNumberInput').val();
+            if (studentNumber) {
+                lookupStudentBalance(studentNumber);
+            }
+
+            // Form submission
+            $('#refundForm').on('submit', function() {
+                $('#submitButton').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Processing...');
+            });
+
+            function lookupStudentBalance(studentNumber) {
+                $.ajax({
+                    url: '@Url.Action("GetStudentByNumberForRefund", "StudentAccount")',
+                    type: 'GET',
+                    data: { studentNumber: studentNumber },
+                    success: function(response) {
+                        if (response.success) {
+                            $('#currentBalanceDisplay').val('@await ViewContext.GetCurrencySymbolAsync()' + response.currentBalance.toFixed(2));
+                            if (response.currentBalance < 0) {
+                                $('#currentBalanceDisplay').addClass('text-success');
+                            } else if (response.currentBalance > 0) {
+                                $('#currentBalanceDisplay').addClass('text-danger');
+                            }
+                        } else {
+                            $('#currentBalanceDisplay').val('N/A');
+                            showToast('error', 'Error loading balance: ' + response.message);
+                        }
+                    },
+                    error: function() {
+                        $('#currentBalanceDisplay').val('N/A');
+                        showToast('error', 'Error loading student balance');
+                    }
+                });
+            }
+
+            function showToast(type, message) {
+                var iconClass = type === 'success' ? 'fa-check-circle' : 'fa-exclamation-circle';
+                var bgClass = type === 'success' ? 'bg-success' : 'bg-danger';
+                
+                var toast = `
+                    <div class="toast align-items-center text-white ${bgClass} border-0" role="alert" aria-live="assertive" aria-atomic="true">
+                        <div class="d-flex">
+                            <div class="toast-body">
+                                <i class="fas ${iconClass} me-2"></i>${message}
+                            </div>
+                            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button>
+                        </div>
+                    </div>
+                `;
+                
+                // Add toast container if it doesn't exist
+                if ($('.toast-container').length === 0) {
+                    $('body').append('<div class="toast-container position-fixed bottom-0 end-0 p-3"></div>');
+                }
+                
+                $('.toast-container').append(toast);
+                $('.toast').last().toast('show');
+            }
+        });
+    </script>
+}

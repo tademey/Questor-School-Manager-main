@@ -1,0 +1,151 @@
+@model IReadOnlyList<FeeManagerApplication.StudentServices.DTOs.ServiceBillingRuleDTO>
+@{
+    var service = ViewBag.Service as FeeManagerApplication.StudentServices.DTOs.StudentServiceDTO;
+    ViewData["Title"] = $"Billing Rules – {service?.Name}";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2><i class="fas fa-ruler-combined me-2"></i>Billing Rules</h2>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a asp-action="Index">Services</a></li>
+                <li class="breadcrumb-item"><a asp-action="Details" asp-route-id="@service?.Id">@service?.Name</a></li>
+                <li class="breadcrumb-item active">Billing Rules</li>
+            </ol>
+        </nav>
+    </div>
+    <a asp-action="CreateBillingRule" asp-route-serviceId="@service?.Id" class="btn btn-success">
+        <i class="fas fa-plus me-1"></i>Add Rule
+    </a>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+@if (service != null)
+{
+    <div class="card border-info mb-3">
+        <div class="card-body py-2">
+            <div class="row">
+                <div class="col-md-4"><strong>@service.Name</strong> &middot; <span class="badge bg-info">@service.Category</span></div>
+                <div class="col-md-3">Base Price: <strong>₵@service.BasePrice.ToString("N2")</strong></div>
+                <div class="col-md-3">Billing: <span class="badge bg-secondary">@service.BillingFrequency</span></div>
+                <div class="col-md-2">@Model.Count rule(s)</div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (!Model.Any())
+{
+    <div class="card">
+        <div class="card-body text-center py-5">
+            <i class="fas fa-ruler-combined fa-3x text-muted mb-3"></i>
+            <h5 class="text-muted">No billing rules defined</h5>
+            <p class="text-muted mb-3">Add rules to apply custom pricing, discounts, or route-based rates.</p>
+            <a asp-action="CreateBillingRule" asp-route-serviceId="@service?.Id" class="btn btn-primary">
+                <i class="fas fa-plus me-1"></i>Create First Rule
+            </a>
+        </div>
+    </div>
+}
+else
+{
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Rule Name</th>
+                        <th>Type</th>
+                        <th>Condition Key</th>
+                        <th>Pricing</th>
+                        <th class="text-center">Priority</th>
+                        <th class="text-center">Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var rule in Model.OrderBy(r => r.Priority))
+                    {
+                        <tr>
+                            <td>
+                                <strong>@rule.RuleName</strong>
+                                @if (!string.IsNullOrEmpty(rule.RuleDescription))
+                                {
+                                    <div><small class="text-muted">@rule.RuleDescription</small></div>
+                                }
+                            </td>
+                            <td><span class="badge bg-secondary">@rule.RuleType</span></td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(rule.ConditionKey))
+                                {
+                                    <code>@rule.ConditionKey</code>
+                                }
+                                else
+                                {
+                                    <span class="text-muted fst-italic">Universal</span>
+                                }
+                            </td>
+                            <td>
+                                @if (rule.FixedPrice.HasValue)
+                                {
+                                    <span class="text-success fw-bold">₵@rule.FixedPrice.Value.ToString("N2")</span>
+                                }
+                                else if (rule.DiscountPercentage.HasValue)
+                                {
+                                    <span class="text-info fw-bold">@rule.DiscountPercentage.Value.ToString("N1")% off</span>
+                                }
+                                else if (rule.DiscountAmount.HasValue)
+                                {
+                                    <span class="text-info fw-bold">-₵@rule.DiscountAmount.Value.ToString("N2")</span>
+                                }
+                            </td>
+                            <td class="text-center"><span class="badge bg-primary">@rule.Priority</span></td>
+                            <td class="text-center">
+                                @if (rule.IsActive)
+                                {
+                                    <span class="badge bg-success">Active</span>
+                                }
+                                else
+                                {
+                                    <span class="badge bg-secondary">Inactive</span>
+                                }
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="EditBillingRule"
+                                   asp-route-serviceId="@service?.Id"
+                                   asp-route-ruleId="@rule.Id"
+                                   class="btn btn-sm btn-outline-primary me-1">
+                                    <i class="fas fa-edit"></i>
+                                </a>
+                                <form method="post" asp-action="DeleteBillingRule" class="d-inline"
+                                      onsubmit="return confirm('Delete this billing rule?')">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="serviceId" value="@service?.Id" />
+                                    <input type="hidden" name="ruleId" value="@rule.Id" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

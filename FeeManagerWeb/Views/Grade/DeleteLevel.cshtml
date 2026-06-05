@@ -1,0 +1,94 @@
+@model FeeManagerDomain.Grades.Level
+
+@{
+    ViewData["Title"] = "Delete Level";
+    var grades = ViewBag.Grades as IEnumerable<FeeManagerDomain.Grades.Grade>;
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card border-danger">
+                <div class="card-header bg-danger text-white">
+                    <h2><i class="fas fa-exclamation-triangle"></i> Delete Level</h2>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-warning">
+                        <strong>Warning!</strong> You are about to delete the following level:
+                    </div>
+                    
+                    <dl class="row">
+                        <dt class="col-sm-3">Level Number:</dt>
+                        <dd class="col-sm-9">@Model.LevelNumber</dd>
+                        
+                        <dt class="col-sm-3">Level Name:</dt>
+                        <dd class="col-sm-9">@Model.LevelName</dd>
+                        
+                        <dt class="col-sm-3">Status:</dt>
+                        <dd class="col-sm-9">
+                            @if (Model.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Inactive</span>
+                            }
+                        </dd>
+                        
+                        <dt class="col-sm-3">Associated Grades:</dt>
+                        <dd class="col-sm-9">@(grades?.Count() ?? 0) grades</dd>
+                    </dl>
+
+                    @if (grades?.Any() == true)
+                    {
+                        <div class="alert alert-danger">
+                            <strong>Cannot Delete!</strong> This level has @grades.Count() associated grades. 
+                            You must delete or reassign all grades before deleting this level.
+                        </div>
+                        
+                        <h5>Associated Grades:</h5>
+                        <ul class="list-group">
+                            @foreach (var grade in grades.OrderBy(g => g.GradeNumber))
+                            {
+                                <li class="list-group-item d-flex justify-content-between align-items-center">
+                                    @grade.GradeName (Grade @grade.GradeNumber)
+                                    <a asp-action="EditGrade" asp-route-id="@grade.Id.Value" class="btn btn-sm btn-outline-primary">
+                                        Edit
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                        
+                        <div class="mt-4">
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Levels
+                            </a>
+                            <a asp-action="LevelDetails" asp-route-id="@Model.Id.Value" class="btn btn-primary">
+                                <i class="fas fa-edit"></i> Manage Grades
+                            </a>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="alert alert-info">
+                            This level has no associated grades and can be safely deleted.
+                        </div>
+                        
+                        <form asp-action="DeleteLevel" method="post">
+                            <input type="hidden" name="id" value="@Model.Id.Value" />
+                            <div class="mt-4">
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="fas fa-trash"></i> Yes, Delete This Level
+                                </button>
+                                <a asp-action="Index" class="btn btn-secondary">
+                                    <i class="fas fa-arrow-left"></i> Cancel
+                                </a>
+                            </div>
+                        </form>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

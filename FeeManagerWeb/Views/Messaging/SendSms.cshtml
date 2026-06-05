@@ -1,0 +1,114 @@
+@{
+    ViewData["Title"] = "Send SMS";
+}
+
+<div class="container py-4" style="max-width: 700px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-sms me-2"></i>Send SMS</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+                    <li class="breadcrumb-item"><a asp-action="Index">Messaging</a></li>
+                    <li class="breadcrumb-item active">Send SMS</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Warning"] != null)
+    {
+        <div class="alert alert-warning alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-triangle me-2"></i>@TempData["Warning"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-times-circle me-2"></i>@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0"><i class="fas fa-paper-plane me-2"></i>Compose Message</h5>
+        </div>
+        <div class="card-body">
+            <form asp-action="SendSms" method="post">
+                <div class="mb-3">
+                    <label for="toPhone" class="form-label">To Phone Number <span class="text-danger">*</span></label>
+                    <input type="tel" class="form-control" id="toPhone" name="toPhone" 
+                           placeholder="+233244123456 or 0244123456" required />
+                    <small class="text-muted">Enter phone number in international format or local Ghana format</small>
+                </div>
+                <div class="mb-3">
+                    <label for="message" class="form-label">Message <span class="text-danger">*</span></label>
+                    <textarea class="form-control" id="message" name="message" rows="5" 
+                              placeholder="Enter your message here..." required maxlength="160"></textarea>
+                    <small class="text-muted">
+                        <span id="charCount">0</span> / 160 characters
+                    </small>
+                </div>
+                <div class="d-flex justify-content-between">
+                    <a asp-action="Index" class="btn btn-secondary">
+                        <i class="fas fa-arrow-left me-2"></i>Back
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-paper-plane me-2"></i>Send SMS
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="card mt-3">
+        <div class="card-header bg-info text-white">
+            <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Quick Templates</h6>
+        </div>
+        <div class="card-body">
+            <div class="d-grid gap-2">
+                <button type="button" class="btn btn-outline-secondary btn-sm text-start" onclick="setTemplate('Fee Reminder', 'Dear Parent, your ward\'s school fees are due. Please pay to avoid penalties. Thank you.')">
+                    <i class="fas fa-dollar-sign me-2"></i>Fee Reminder
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm text-start" onclick="setTemplate('Payment Confirmation', 'Payment of GHS {amount} received. Thank you for your prompt payment.')">
+                    <i class="fas fa-check me-2"></i>Payment Confirmation
+                </button>
+                <button type="button" class="btn btn-outline-secondary btn-sm text-start" onclick="setTemplate('Balance Alert', 'Your current balance is GHS {amount}. Please clear to avoid arrears.')">
+                    <i class="fas fa-exclamation-triangle me-2"></i>Balance Alert
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            const messageField = $('#message');
+            const charCount = $('#charCount');
+
+            messageField.on('input', function() {
+                const length = $(this).val().length;
+                charCount.text(length);
+                if (length > 160) {
+                    charCount.addClass('text-danger');
+                } else {
+                    charCount.removeClass('text-danger');
+                }
+            });
+        });
+
+        function setTemplate(name, text) {
+            $('#message').val(text).trigger('input');
+        }
+    </script>
+}

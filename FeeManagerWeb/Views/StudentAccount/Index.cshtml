@@ -1,0 +1,723 @@
+@model IEnumerable<FeeManagerApplication.Finance.DTOs.StudentAccountDTO>
+
+@{
+    ViewData["Title"] = "Student Accounts";
+}
+
+<style>
+    #searchInput {
+        border-left: none;
+    }
+    
+    #searchInput:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+    }
+    
+    .search-highlight {
+        background-color: #fff3cd;
+        padding: 0.1em 0.2em;
+        border-radius: 0.2em;
+        font-weight: bold;
+    }
+    
+    #clearSearch {
+        border-left: none;
+    }
+    
+    .input-group:focus-within .input-group-text {
+        border-color: #0d6efd;
+    }
+</style>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-wallet me-2"></i>Student Accounts</h2>
+                <div>
+                    <a asp-action="MakePayment" class="btn btn-success me-2">
+                        <i class="fas fa-credit-card me-1"></i>Make Payment
+                    </a>
+                    <a asp-action="AssignBillToStudent" class="btn btn-primary me-2">
+                        <i class="fas fa-user-plus me-1"></i>Assign Bills to Student
+                    </a>
+                    <a asp-action="AssignBillToClass" class="btn btn-info">
+                        <i class="fas fa-users me-1"></i>Assign Bills to Class
+                    </a>
+                </div>
+            </div>
+
+            <!-- Academic Term Selection (moved below summary cards) -->
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>@ViewBag.Error
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @if (Model.Any())
+            {
+                <!-- Summary Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card bg-success text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h5>
+                                            @if (ViewBag.SelectedTermId != null)
+                                            {
+                                                @: Term Paid
+                                            }
+                                            else
+                                            {
+                                                @: Total Paid
+                                            }
+                                        </h5>
+                                        <h3>
+                                            @if (ViewBag.SelectedTermId != null && ViewBag.TotalTermPayments != null)
+                                            {
+                                                @Html.FormatCurrency((decimal)ViewBag.TotalTermPayments)
+                                            }
+                                            else
+                                            {
+                                                @Html.FormatCurrency((decimal)ViewBag.TotalPaidFiltered)
+                                            }
+                                        </h3>
+                                    </div>
+                                    <i class="fas fa-check-circle fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-info text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h5>
+                                            @if (ViewBag.SelectedTermId != null)
+                                            {
+                                                @: Term Billed
+                                            }
+                                            else
+                                            {
+                                                @: Total Billed
+                                            }
+                                        </h5>
+                                        <h3>@Html.FormatCurrency((decimal)ViewBag.TotalBilledFiltered)</h3>
+                                    </div>
+                                    <i class="fas fa-file-invoice fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-warning text-white">
+                            <div class="card-body">
+                                <div class="d-flex justify-content-between">
+                                    <div>
+                                        <h5>
+                                            @if (ViewBag.SelectedTermId != null)
+                                            {
+                                                @: Term Outstanding
+                                            }
+                                            else
+                                            {
+                                                @: Outstanding
+                                            }
+                                        </h5>
+                                        <h3>@Html.FormatCurrency((decimal)ViewBag.TotalBalanceFiltered)</h3>
+                                    </div>
+                                    <i class="fas fa-exclamation-triangle fa-2x"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <!-- Term filter (compact, below summary cards) -->
+            <div class="row mb-3 align-items-end">
+                <div class="col-auto">
+                    <label for="termId" class="form-label mb-1 fw-semibold">
+                        <i class="fas fa-calendar-alt me-1"></i>Academic Term
+                    </label>
+                </div>
+                <div class="col-md-4">
+                    <form method="get" asp-action="Index" id="filterForm">
+                        <input type="hidden" name="page" id="pageInput" value="@ViewBag.CurrentPage" />
+                        <input type="hidden" name="sortBy" id="sortByInput" value="@ViewBag.CurrentSortBy" />
+                        <input type="hidden" name="sortOrder" id="sortOrderInput" value="@ViewBag.CurrentSortOrder" />
+                        <input type="hidden" name="levelId" id="levelIdInput" value="@ViewBag.SelectedLevelId" />
+                        <input type="hidden" name="gradeId" id="gradeIdInput" value="@ViewBag.SelectedGradeId" />
+                        <select id="termId" name="termId" class="form-select form-select-sm" onchange="this.form.submit()">
+                            <option value="">All Terms</option>
+                            @if (ViewBag.Terms != null)
+                            {
+                                @foreach (var term in (List<SelectListItem>)ViewBag.Terms)
+                                {
+                                    <option value="@term.Value" selected="@term.Selected">@term.Text</option>
+                                }
+                            }
+                        </select>
+                    </form>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-table me-2"></i>
+                        @if (ViewBag.SelectedTermId != null)
+                        {
+                            @: Student Accounts - @ViewBag.SelectedTermName
+                        }
+                        else
+                        {
+                            @: Active Student Accounts - All Terms
+                        }
+                        <span class="badge bg-light text-dark ms-2">@Model.Count() accounts</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <!-- Search Box and Filters -->
+                    <div class="row mb-3">
+                        <div class="col-md-4">
+                            <label for="searchInput" class="form-label">
+                                <i class="fas fa-search me-1"></i>Search
+                            </label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-primary text-white">
+                                    <i class="fas fa-search"></i>
+                                </span>
+                                <input type="text" 
+                                       id="searchInput" 
+                                       class="form-control" 
+                                       placeholder="Search by name or number..." 
+                                       autocomplete="off">
+                                <button type="button" 
+                                        id="clearSearch" 
+                                        class="btn btn-outline-secondary" 
+                                        title="Clear search">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="levelFilter" class="form-label">
+                                <i class="fas fa-layer-group me-1"></i>Level
+                            </label>
+                            <select id="levelFilter" class="form-select">
+                                <option value="">All Levels</option>
+                                @if (ViewBag.Levels != null)
+                                {
+                                    @foreach (var level in (List<SelectListItem>)ViewBag.Levels)
+                                    {
+                                        <option value="@level.Value" selected="@level.Selected">@level.Text</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label for="gradeFilter" class="form-label">
+                                <i class="fas fa-graduation-cap me-1"></i>Grade
+                            </label>
+                            <select id="gradeFilter" class="form-select">
+                                <option value="">All Grades</option>
+                                @if (ViewBag.Grades != null)
+                                {
+                                    @foreach (var grade in (List<SelectListItem>)ViewBag.Grades)
+                                    {
+                                        <option value="@grade.Value" selected="@grade.Selected">@grade.Text</option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label">&nbsp;</label>
+                            <div>
+                                <button type="button" id="resetFilters" class="btn btn-secondary w-100">
+                                    <i class="fas fa-redo me-1"></i>Reset
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-12">
+                            <div id="searchResults" class="text-muted small"></div>
+                        </div>
+                    </div>
+
+                    <div class="card-body p-0">
+                    @if (Model.Any())
+                    {
+                        <div class="table-responsive">
+                            <table id="accountsTable" class="table table-striped table-hover mb-0">
+                                <thead class="table-dark">
+                                    <tr>
+                                        @{
+                                            var currentSortBy = ViewBag.CurrentSortBy as string ?? "StudentNumber";
+                                            var currentSortOrder = ViewBag.CurrentSortOrder as string ?? "asc";
+                                            string GetSortIcon(string columnName)
+                                            {
+                                                if (currentSortBy == columnName)
+                                                {
+                                                    return currentSortOrder == "asc" ? "fa-sort-up" : "fa-sort-down";
+                                                }
+                                                return "fa-sort";
+                                            }
+                                            string GetNextSortOrder(string columnName)
+                                            {
+                                                if (currentSortBy == columnName)
+                                                {
+                                                    return currentSortOrder == "asc" ? "desc" : "asc";
+                                                }
+                                                return "asc";
+                                            }
+                                            string BuildSortUrl(string columnName)
+                                            {
+                                                var termId = ViewBag.SelectedTermId;
+                                                var levelId = ViewBag.SelectedLevelId;
+                                                var gradeId = ViewBag.SelectedGradeId;
+                                                var sortOrder = GetNextSortOrder(columnName);
+                                                
+                                                var url = $"?sortBy={columnName}&sortOrder={sortOrder}";
+                                                if (termId != null) url += $"&termId={termId}";
+                                                if (levelId != null) url += $"&levelId={levelId}";
+                                                if (gradeId != null) url += $"&gradeId={gradeId}";
+                                                return url;
+                                            }
+                                        }
+                                        <th>
+                                            <a href="@BuildSortUrl("StudentNumber")" class="text-white text-decoration-none">
+                                                Student Number <i class="fas @GetSortIcon("StudentNumber")"></i>
+                                            </a>
+                                        </th>
+                                        <th>
+                                            <a href="@BuildSortUrl("StudentName")" class="text-white text-decoration-none">
+                                                Student Name <i class="fas @GetSortIcon("StudentName")"></i>
+                                            </a>
+                                        </th>
+                                        <th>
+                                            <a href="@BuildSortUrl("TotalBilled")" class="text-white text-decoration-none">
+                                                Total Billed <i class="fas @GetSortIcon("TotalBilled")"></i>
+                                            </a>
+                                        </th>
+                                        <th>
+                                            <a href="@BuildSortUrl("TotalPaid")" class="text-white text-decoration-none">
+                                                Total Paid <i class="fas @GetSortIcon("TotalPaid")"></i>
+                                            </a>
+                                        </th>
+                                        <th>
+                                            <a href="@BuildSortUrl("Balance")" class="text-white text-decoration-none">
+                                                Balance <i class="fas @GetSortIcon("Balance")"></i>
+                                            </a>
+                                        </th>
+                                        <th>
+                                            <a href="@BuildSortUrl("RunningBalance")" class="text-white text-decoration-none">
+                                                Running Balance <i class="fas @GetSortIcon("RunningBalance")"></i>
+                                            </a>
+                                        </th>
+                                        <th>Payment Lines</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="accountsTableBody">
+                                    @foreach (var account in Model)
+                                    {
+                                        <tr data-student-number="@account.StudentNumber.ToLower()" 
+                                            data-student-name="@account.StudentFullName.ToLower()" 
+                                            data-search-text="@($"{account.StudentNumber} {account.StudentFullName}".ToLower())"
+                                            data-level-id="@account.LevelID"
+                                            data-grade-id="@account.GradeID">
+                                            <td>
+                                                <strong>@account.StudentNumber</strong>
+                                            </td>
+                                            <td>@account.StudentFullName</td>
+                                            <td>
+                                                <span class="badge bg-info">@Html.FormatCurrency(account.TotalBilled)</span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-success">@Html.FormatCurrency(account.TotalPaid)</span>
+                                            </td>
+                                            <td>
+                                                @if (account.Balance > 0)
+                                                {
+                                                    <span class="badge bg-danger">@Html.FormatCurrency(account.Balance)</span>
+                                                }
+                                                else if (account.Balance < 0)
+                                                {
+                                                    <span class="badge bg-warning">@Html.FormatCurrency(account.Balance)</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-success">@Html.FormatCurrency(account.Balance)</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (account.RunningBalance > 0)
+                                                {
+                                                    <span class="badge bg-danger">@Html.FormatCurrency(account.RunningBalance)</span>
+                                                }
+                                                else if (account.RunningBalance < 0)
+                                                {
+                                                    <span class="badge bg-warning">@Html.FormatCurrency(account.RunningBalance)</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-success">@Html.FormatCurrency(account.RunningBalance)</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-secondary">@account.BillPaymentLinesCount</span>
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a asp-action="Details" asp-route-id="@account.StudentNumber" 
+                                                       class="btn btn-sm btn-outline-primary" title="View Details">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <a asp-action="MakePayment" asp-route-studentNumber="@account.StudentNumber" 
+                                                       class="btn btn-sm btn-outline-success" title="Make Payment">
+                                                        <i class="fas fa-credit-card"></i>
+                                                    </a>
+                                                    <a asp-action="AssignBillToStudent" asp-route-studentNumber="@account.StudentNumber" 
+                                                       class="btn btn-sm btn-outline-info" title="Assign Bills">
+                                                        <i class="fas fa-plus-circle"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-wallet fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No student accounts found</h5>
+                            <p class="text-muted">Student accounts will appear here once they are created.</p>
+                        </div>
+                    }
+                </div>
+                
+                @* Pagination *@
+                @if (ViewBag.TotalPages > 1)
+                {
+                    <div class="card-footer">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div class="text-muted">
+                                Showing @((ViewBag.CurrentPage - 1) * ViewBag.PageSize + 1) to 
+                                @(Math.Min(ViewBag.CurrentPage * ViewBag.PageSize, ViewBag.TotalCount)) 
+                                of @ViewBag.TotalCount accounts
+                            </div>
+                            <nav>
+                                <ul class="pagination mb-0">
+                                    <li class="page-item @(ViewBag.HasPreviousPage ? "" : "disabled")">
+                                        <a class="page-link" href="#" onclick="changePage(@(ViewBag.CurrentPage - 1)); return false;">
+                                            <i class="fas fa-chevron-left"></i> Previous
+                                        </a>
+                                    </li>
+                                    
+                                    @{
+                                        var currentPage = (int)ViewBag.CurrentPage;
+                                        var totalPages = (int)ViewBag.TotalPages;
+                                        var startPage = Math.Max(1, currentPage - 2);
+                                        var endPage = Math.Min(totalPages, currentPage + 2);
+                                        
+                                        if (startPage > 1)
+                                        {
+                                            <li class="page-item">
+                                                <a class="page-link" href="#" onclick="changePage(1); return false;">1</a>
+                                            </li>
+                                            if (startPage > 2)
+                                            {
+                                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                                            }
+                                        }
+                                        
+                                        for (int i = startPage; i <= endPage; i++)
+                                        {
+                                            <li class="page-item @(i == currentPage ? "active" : "")">
+                                                <a class="page-link" href="#" onclick="changePage(@i); return false;">@i</a>
+                                            </li>
+                                        }
+                                        
+                                        if (endPage < totalPages)
+                                        {
+                                            if (endPage < totalPages - 1)
+                                            {
+                                                <li class="page-item disabled"><span class="page-link">...</span></li>
+                                            }
+                                            <li class="page-item">
+                                                <a class="page-link" href="#" onclick="changePage(@totalPages); return false;">@totalPages</a>
+                                            </li>
+                                        }
+                                    }
+                                    
+                                    <li class="page-item @(ViewBag.HasNextPage ? "" : "disabled")">
+                                        <a class="page-link" href="#" onclick="changePage(@(ViewBag.CurrentPage + 1)); return false;">
+                                            Next <i class="fas fa-chevron-right"></i>
+                                        </a>
+                                    </li>
+                                </ul>
+                            </nav>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Pagination function
+        function changePage(page) {
+            document.getElementById('pageInput').value = page;
+            document.getElementById('filterForm').submit();
+        }
+        
+        // Filter change handlers
+        $(document).ready(function() {
+            $('#termId').change(function() {
+                // Reset to page 1 when filter changes
+                document.getElementById('pageInput').value = 1;
+                document.getElementById('filterForm').submit();
+            });
+            
+            $('#levelFilter').change(function() {
+                document.getElementById('levelIdInput').value = $(this).val();
+                document.getElementById('pageInput').value = 1;
+                document.getElementById('filterForm').submit();
+            });
+            
+            $('#gradeFilter').change(function() {
+                document.getElementById('gradeIdInput').value = $(this).val();
+                document.getElementById('pageInput').value = 1;
+                document.getElementById('filterForm').submit();
+            });
+            
+            const searchInput = $('#searchInput');
+            const clearButton = $('#clearSearch');
+            const levelFilter = $('#levelFilter');
+            const gradeFilter = $('#gradeFilter');
+            const resetFiltersButton = $('#resetFilters');
+            const searchResults = $('#searchResults');
+            const tableBody = $('#accountsTableBody');
+            const allRows = tableBody.find('tr');
+            
+            // Update search results counter
+            function updateSearchResults(visibleCount, totalCount) {
+                const searchText = searchInput.val().trim();
+                const levelText = levelFilter.find('option:selected').text();
+                const gradeText = gradeFilter.find('option:selected').text();
+                
+                let filterInfo = [];
+                if (searchText) filterInfo.push(`Search: "${searchText}"`);
+                if (levelFilter.val()) filterInfo.push(`Level: ${levelText}`);
+                if (gradeFilter.val()) filterInfo.push(`Grade: ${gradeText}`);
+                
+                if (filterInfo.length > 0) {
+                    searchResults.html(`<i class="fas fa-filter me-1"></i>Showing ${visibleCount} of ${totalCount} accounts (${filterInfo.join(', ')})`);
+                } else {
+                    searchResults.html(`<i class="fas fa-list me-1"></i>Showing all ${totalCount} accounts`);
+                }
+            }
+            
+            // Initialize search results
+            updateSearchResults(allRows.length, allRows.length);
+            
+            // Combined filter functionality
+            function performFiltering() {
+                const searchTerm = searchInput.val().toLowerCase().trim();
+                const levelId = levelFilter.val();
+                const gradeId = gradeFilter.val();
+                let visibleCount = 0;
+                
+                allRows.each(function() {
+                    const row = $(this);
+                    const searchText = row.data('search-text') || '';
+                    const rowLevelId = row.data('level-id') || '';
+                    const rowGradeId = row.data('grade-id') || '';
+                    
+                    let showRow = true;
+                    
+                    // Apply search filter
+                    if (searchTerm && !searchText.includes(searchTerm)) {
+                        showRow = false;
+                    }
+                    
+                    // Apply level filter
+                    if (levelId && rowLevelId != levelId) {
+                        showRow = false;
+                    }
+                    
+                    // Apply grade filter
+                    if (gradeId && rowGradeId != gradeId) {
+                        showRow = false;
+                    }
+                    
+                    if (showRow) {
+                        row.show();
+                        visibleCount++;
+                    } else {
+                        row.hide();
+                    }
+                });
+                
+                updateSearchResults(visibleCount, allRows.length);
+                
+                // Show/hide empty state
+                if (visibleCount === 0) {
+                    if ($('#noSearchResults').length === 0) {
+                        tableBody.after(`
+                            <div id="noSearchResults" class="text-center py-4">
+                                <i class="fas fa-search fa-2x text-muted mb-2"></i>
+                                <h6 class="text-muted">No accounts found</h6>
+                                <p class="text-muted small">Try adjusting your filters</p>
+                            </div>
+                        `);
+                    }
+                    $('#accountsTable').hide();
+                } else {
+                    $('#noSearchResults').remove();
+                    $('#accountsTable').show();
+                }
+            }
+            
+            // Bind filters to change form action when term changes
+            $('#termId').on('change', function() {
+                $('#filterForm').submit();
+            });
+            
+            // Bind search input with debounce for better performance
+            let searchTimeout;
+            searchInput.on('input', function() {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(performFiltering, 300);
+            });
+            
+            // Bind filter dropdowns to automatically filter
+            levelFilter.on('change', function() {
+                performFiltering();
+            });
+            
+            gradeFilter.on('change', function() {
+                performFiltering();
+            });
+            
+            // Clear search functionality
+            clearButton.on('click', function() {
+                searchInput.val('');
+                performFiltering();
+                searchInput.focus();
+            });
+            
+            // Reset all filters
+            resetFiltersButton.on('click', function() {
+                // Clear client-side filters
+                searchInput.val('');
+                levelFilter.val('');
+                gradeFilter.val('');
+                
+                // Get current URL without query parameters
+                const baseUrl = window.location.pathname;
+                
+                // Redirect to base URL to reset all server-side filters
+                window.location.href = baseUrl;
+            });
+            
+            // Focus search input on page load
+            searchInput.focus();
+            
+            // Keyboard shortcuts
+            $(document).on('keydown', function(e) {
+                // Ctrl+F or Cmd+F to focus search
+                if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
+                    e.preventDefault();
+                    searchInput.focus().select();
+                }
+                
+                // Escape to clear search
+                if (e.key === 'Escape' && searchInput.is(':focus')) {
+                    clearButton.click();
+                }
+            });
+            
+            // Highlight search terms in results
+            function highlightSearchTerm(text, searchTerm) {
+                if (!searchTerm || searchTerm.trim() === '') {
+                    return text;
+                }
+                
+                const regex = new RegExp(`(${searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+                return text.replace(regex, '<mark class="bg-warning">$1</mark>');
+            }
+            
+            // Enhanced search with highlighting
+            function applyHighlighting() {
+                const searchTerm = searchInput.val().toLowerCase().trim();
+                
+                if (searchTerm) {
+                    allRows.each(function() {
+                        const row = $(this);
+                        if (row.is(':visible')) {
+                            const studentNumberCell = row.find('td:first-child strong');
+                            const studentNameCell = row.find('td:nth-child(2)');
+                            
+                            const originalNumber = studentNumberCell.data('original-text') || studentNumberCell.text();
+                            const originalName = studentNameCell.data('original-text') || studentNameCell.text();
+                            
+                            if (!studentNumberCell.data('original-text')) {
+                                studentNumberCell.data('original-text', originalNumber);
+                                studentNameCell.data('original-text', originalName);
+                            }
+                            
+                            studentNumberCell.html(highlightSearchTerm(originalNumber, searchTerm));
+                            studentNameCell.html(highlightSearchTerm(originalName, searchTerm));
+                        }
+                    });
+                } else {
+                    // Remove highlighting
+                    allRows.find('td:first-child strong, td:nth-child(2)').each(function() {
+                        const cell = $(this);
+                        const originalText = cell.data('original-text');
+                        if (originalText) {
+                            cell.html(originalText);
+                        }
+                    });
+                }
+            }
+            
+            // Update performFiltering to include highlighting
+            const originalPerformFiltering = performFiltering;
+            performFiltering = function() {
+                originalPerformFiltering();
+                applyHighlighting();
+            };
+        });
+    </script>
+}

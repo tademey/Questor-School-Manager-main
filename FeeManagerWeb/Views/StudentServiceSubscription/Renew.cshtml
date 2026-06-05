@@ -1,0 +1,141 @@
+@model FeeManagerWeb.Models.RenewSubscriptionsViewModel
+@{
+    ViewData["Title"] = "Renew Subscriptions";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h2><i class="fas fa-sync-alt me-2"></i>Renew Subscriptions</h2>
+        <nav aria-label="breadcrumb">
+            <ol class="breadcrumb mb-0">
+                <li class="breadcrumb-item"><a asp-action="Dashboard" asp-controller="StudentService">Dashboard</a></li>
+                <li class="breadcrumb-item active">Renew Subscriptions</li>
+            </ol>
+        </nav>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="BulkBill" class="btn btn-outline-warning">
+            <i class="fas fa-file-invoice-dollar me-1"></i>Bulk Bill
+        </a>
+        <a asp-action="Index" asp-controller="StudentService" class="btn btn-outline-secondary">
+            <i class="fas fa-cogs me-1"></i>Services
+        </a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] != null)
+{
+    <div class="alert alert-success alert-dismissible fade show">
+        <i class="fas fa-check-circle me-2"></i><strong>Success!</strong> @TempData["SuccessMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+@if (TempData["ErrorMessage"] != null)
+{
+    <div class="alert alert-danger alert-dismissible fade show">
+        <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+}
+
+<div class="row g-3">
+    <div class="col-md-7">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5 class="mb-0"><i class="fas fa-sync-alt me-2"></i>Carry Subscriptions to New Term</h5>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle me-2"></i>
+                    This copies all <strong>Active</strong> subscriptions from one term to another. Students who had a service in the
+                    source term will be subscribed in the target term. Students already subscribed in the target term are skipped.
+                </div>
+
+                <form method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="mb-3">
+                        <label asp-for="FromTermId" class="form-label fw-bold">From Term <span class="text-danger">*</span></label>
+                        <select asp-for="FromTermId" asp-items="ViewBag.Terms" class="form-select">
+                            <option value="">Select source term...</option>
+                        </select>
+                        <small class="text-muted">Subscriptions will be copied from this term</small>
+                        <span asp-validation-for="FromTermId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-3">
+                        <label asp-for="ToTermId" class="form-label fw-bold">To Term <span class="text-danger">*</span></label>
+                        <select asp-for="ToTermId" asp-items="ViewBag.Terms" class="form-select">
+                            <option value="">Select target term...</option>
+                        </select>
+                        <small class="text-muted">New subscriptions will be created in this term</small>
+                        <span asp-validation-for="ToTermId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="StudentServiceId" class="form-label fw-bold">Filter by Service <span class="text-muted fw-normal">(optional)</span></label>
+                        <select asp-for="StudentServiceId" asp-items="ViewBag.Services" class="form-select">
+                            <option value="">All Services</option>
+                        </select>
+                        <small class="text-muted">Leave blank to renew all services</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-info text-white w-100"
+                            onclick="return confirm('Renew subscriptions from the source term to the target term? Existing subscriptions in the target term will not be duplicated.')">
+                        <i class="fas fa-sync-alt me-2"></i>Renew Subscriptions
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-5">
+        <div class="card border-info">
+            <div class="card-header bg-info text-white py-2">
+                <h6 class="mb-0"><i class="fas fa-question-circle me-2"></i>How It Works</h6>
+            </div>
+            <div class="card-body">
+                <ol class="small ps-3">
+                    <li class="mb-2">Select the term with existing subscriptions (e.g., <em>Term 1</em>)</li>
+                    <li class="mb-2">Select the target term (e.g., <em>Term 2</em>)</li>
+                    <li class="mb-2">All <strong>Active</strong> subscriptions in the source term are copied</li>
+                    <li class="mb-2">Students already subscribed in the target term are skipped</li>
+                    <li class="mb-2">Custom prices and condition keys are preserved</li>
+                </ol>
+                <hr />
+                <div class="alert alert-warning py-2 mb-0">
+                    <small>
+                        <i class="fas fa-exclamation-triangle me-1"></i>
+                        After renewing, run <strong>Bulk Bill</strong> to generate bills for the new term.
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <div class="card mt-3 border-secondary">
+            <div class="card-header py-2">
+                <h6 class="mb-0 text-muted"><i class="fas fa-calendar-alt me-2"></i>Workflow Reminder</h6>
+            </div>
+            <div class="card-body py-2">
+                <div class="d-flex flex-column gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-primary rounded-pill">1</span>
+                        <small>Renew subscriptions to new term</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-warning rounded-pill">2</span>
+                        <small>Run bulk billing for new term</small>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-success rounded-pill">3</span>
+                        <small>Bills appear on student accounts</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

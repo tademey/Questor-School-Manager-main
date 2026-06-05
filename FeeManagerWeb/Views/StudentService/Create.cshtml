@@ -1,0 +1,112 @@
+@model FeeManagerWeb.Models.CreateStudentServiceViewModel
+@{
+    ViewData["Title"] = "Create Student Service";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-plus-circle me-2"></i>Create New Student Service</h4>
+            </div>
+            <div class="card-body">
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label asp-for="Name" class="form-label">Service Name</label>
+                            <input asp-for="Name" class="form-control" placeholder="e.g., School Transport - Route A" />
+                            <span asp-validation-for="Name" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label asp-for="Description" class="form-label">Description</label>
+                            <textarea asp-for="Description" class="form-control" rows="3" 
+                                      placeholder="Describe what this service includes..."></textarea>
+                            <span asp-validation-for="Description" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="Category" class="form-label">Category</label>
+                            <select asp-for="Category" class="form-select">
+                                <option value="">Select a category...</option>
+                                @foreach (var category in ViewBag.Categories)
+                                {
+                                    var categoryItem = (dynamic)category;
+                                    <option value="@categoryItem.Value">@categoryItem.Text</option>
+                                }
+                            </select>
+                            <span asp-validation-for="Category" class="text-danger"></span>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="BasePrice" class="form-label">Base Price (₵)</label>
+                            <div class="input-group">
+                                <span class="input-group-text">₵</span>
+                                <input asp-for="BasePrice" class="form-control" type="number" step="0.01" min="0" 
+                                       placeholder="0.00" />
+                            </div>
+                            <span asp-validation-for="BasePrice" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label asp-for="BillingFrequency" class="form-label">Billing Frequency</label>
+                            <select asp-for="BillingFrequency" class="form-select">
+                                <option value="">Select billing frequency...</option>
+                                @foreach (var freq in ViewBag.BillingFrequencies)
+                                {
+                                    var freqItem = (dynamic)freq;
+                                    <option value="@freqItem.Value">@freqItem.Text</option>
+                                }
+                            </select>
+                            <span asp-validation-for="BillingFrequency" class="text-danger"></span>
+
+                    <!-- Category Info Cards -->
+                    <div class="row mb-4">
+                        <div class="col-12">
+                            <div class="alert alert-info">
+                                <h6><i class="fas fa-info-circle me-1"></i>Service Categories:</h6>
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <ul class="mb-0">
+                                            <li><strong>Transport:</strong> Bus routes, school vehicles</li>
+                                            <li><strong>Accommodation:</strong> Hostel facilities</li>
+                                            <li><strong>Meals:</strong> Breakfast, lunch, dinner services</li>
+                                        </ul>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <ul class="mb-0">
+                                            <li><strong>Extracurricular:</strong> Sports, music, drama clubs</li>
+                                            <li><strong>Medical:</strong> Health insurance, dental care</li>
+                                            <li><strong>Technology:</strong> Computer access, internet</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="@Url.Action("Index")" class="btn btn-secondary me-md-2">
+                            <i class="fas fa-times me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save me-1"></i>Create Service
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

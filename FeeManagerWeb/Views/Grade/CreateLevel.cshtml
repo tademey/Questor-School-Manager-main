@@ -1,0 +1,82 @@
+@{
+    ViewData["Title"] = "Create Level";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <h2>Create Educational Level</h2>
+            
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    @TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+
+            <div class="card">
+                <div class="card-header">
+                    <h5>Select Level Type</h5>
+                </div>
+                <div class="card-body">
+                    <p>Choose which educational level you want to create:</p>
+                    
+                    <div class="row">
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">Preschool Level</h6>
+                                    <p class="card-text">Ages 3-5<br>Early childhood education</p>
+                                    <form asp-action="CreatePreschoolLevel" method="post">
+                                        <button type="submit" class="btn btn-primary">Create Preschool</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">Primary Level</h6>
+                                    <p class="card-text">Ages 6-11<br>Elementary education</p>
+                                    <form asp-action="CreatePrimaryLevel" method="post">
+                                        <button type="submit" class="btn btn-success">Create Primary</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">Junior High School Level</h6>
+                                    <p class="card-text">Ages 12-15<br>Lower secondary education</p>
+                                    <form asp-action="CreateJuniorHighSchoolLevel" method="post">
+                                        <button type="submit" class="btn btn-warning">Create Junior High School</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3 mb-3">
+                            <div class="card">
+                                <div class="card-body text-center">
+                                    <h6 class="card-title">Senior High School Level</h6>
+                                    <p class="card-text">Ages 16-18<br>Upper secondary education</p>
+                                    <form asp-action="CreateSeniorHighSchoolLevel" method="post">
+                                        <button type="submit" class="btn btn-danger">Create Senior High School</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-3">
+                <a asp-action="Index" class="btn btn-secondary">Back to Grade Management</a>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,222 @@
+@model FeeManagerApplication.Staff.DTOs.StaffDTO
+@{
+    ViewData["Title"] = $"Staff — {Model.FullName}";
+    bool canEdit = User.IsInRole("Administrator") || User.IsInRole("TenantAdmin") || User.IsInRole("Manager");
+    bool canManageAccounts = User.IsInRole("TenantAdmin");
+}
+
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="fas fa-id-badge me-2"></i>@Model.FullName
+            <small class="text-muted fs-5 ms-2"><code>@Model.StaffNumber</code></small>
+        </h2>
+        <div>
+            <a asp-action="Index" class="btn btn-outline-secondary me-2">
+                <i class="fas fa-arrow-left me-1"></i>Back to List
+            </a>
+            @if (canEdit)
+            {
+                <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary me-2">
+                    <i class="fas fa-edit me-1"></i>Edit
+                </a>
+            }
+            @if (Model.IsActive && canEdit)
+            {
+                <a asp-action="Deactivate" asp-route-id="@Model.Id" class="btn btn-warning me-2">
+                    <i class="fas fa-user-times me-1"></i>Deactivate
+                </a>
+            }
+            @if (!Model.IsActive && canEdit)
+            {
+                <form asp-action="Activate" method="post" class="d-inline">
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-success me-2">
+                        <i class="fas fa-user-check me-1"></i>Reactivate
+                    </button>
+                </form>
+            }
+            @if (Model.StaffTypeText == "Teaching" && canEdit)
+            {
+                <a asp-action="GradeAssignments" asp-route-id="@Model.Id" class="btn btn-info me-2">
+                    <i class="fas fa-chalkboard me-1"></i>Grade Assignments
+                </a>
+            }
+            @if (!Model.HasUserAccount && canManageAccounts)
+            {
+                <a asp-action="CreateUserAccount" asp-route-id="@Model.Id" class="btn btn-outline-dark">
+                    <i class="fas fa-key me-1"></i>Create Login
+                </a>
+            }
+        </div>
+    </div>
+
+    @if (ViewBag.SuccessMessage != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            <i class="fas fa-check-circle me-2"></i>@ViewBag.SuccessMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+    @if (ViewBag.ErrorMessage != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="fas fa-exclamation-circle me-2"></i>@ViewBag.ErrorMessage
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    }
+
+    @if (!Model.IsActive)
+    {
+        <div class="alert alert-warning mb-4">
+            <i class="fas fa-exclamation-triangle me-2"></i>
+            This staff member is <strong>inactive</strong>. Reason: @Model.InactiveReasonText
+            @if (Model.InactiveDate.HasValue)
+            { <span> since @Model.InactiveDate.Value.ToString("dd MMM yyyy")</span> }
+            @if (!string.IsNullOrWhiteSpace(Model.InactiveNotes))
+            { <span> — @Model.InactiveNotes</span> }
+        </div>
+    }
+
+    <div class="row">
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><i class="fas fa-user me-2"></i>Personal Information</div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5">Full Name</dt>
+                        <dd class="col-sm-7">@Model.FullName</dd>
+                        <dt class="col-sm-5">Sex</dt>
+                        <dd class="col-sm-7">@Model.Sex</dd>
+                        <dt class="col-sm-5">Date of Birth</dt>
+                        <dd class="col-sm-7">@(Model.DateOfBirth.HasValue ? Model.DateOfBirth.Value.ToString("dd MMM yyyy") : "-")</dd>
+                        <dt class="col-sm-5">Phone</dt>
+                        <dd class="col-sm-7">@(Model.PhoneNumber ?? "-")</dd>
+                        <dt class="col-sm-5">Email</dt>
+                        <dd class="col-sm-7">@(Model.Email ?? "-")</dd>
+                        <dt class="col-sm-5">National ID</dt>
+                        <dd class="col-sm-7">@(Model.NationalIdNumber ?? "-")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><i class="fas fa-briefcase me-2"></i>Employment Details</div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5">Staff Number</dt>
+                        <dd class="col-sm-7"><code>@Model.StaffNumber</code></dd>
+                        <dt class="col-sm-5">Staff Type</dt>
+                        <dd class="col-sm-7">
+                            <span class="badge @(Model.StaffTypeText == "Teaching" ? "bg-info" : "bg-secondary")">
+                                @Model.StaffTypeText
+                            </span>
+                        </dd>
+                        @if (Model.StaffTypeText == "Non-Teaching")
+                        {
+                            <dt class="col-sm-5">Category</dt>
+                            <dd class="col-sm-7">@(Model.StaffCategoryText ?? "-")</dd>
+                        }
+                        <dt class="col-sm-5">Department</dt>
+                        <dd class="col-sm-7">@(Model.Department ?? "-")</dd>
+                        <dt class="col-sm-5">Employment Type</dt>
+                        <dd class="col-sm-7">@Model.EmploymentTypeText</dd>
+                        <dt class="col-sm-5">Date Employed</dt>
+                        <dd class="col-sm-7">@Model.DateOfEmployment.ToString("dd MMM yyyy")</dd>
+                        <dt class="col-sm-5">Qualification</dt>
+                        <dd class="col-sm-7">@(Model.Qualification ?? "-")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><i class="fas fa-map-marker-alt me-2"></i>Address</div>
+                <div class="card-body">
+                    <dl class="row mb-0">
+                        <dt class="col-sm-5">Street</dt>
+                        <dd class="col-sm-7">@(Model.StreetAddress ?? "-")</dd>
+                        <dt class="col-sm-5">City</dt>
+                        <dd class="col-sm-7">@(Model.City ?? "-")</dd>
+                        <dt class="col-sm-5">State / Region</dt>
+                        <dd class="col-sm-7">@(Model.State ?? "-")</dd>
+                        <dt class="col-sm-5">Postal Code</dt>
+                        <dd class="col-sm-7">@(Model.PostalCode ?? "-")</dd>
+                    </dl>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-6 mb-4">
+            <div class="card h-100">
+                <div class="card-header"><i class="fas fa-lock me-2"></i>Login Account</div>
+                <div class="card-body">
+                    @if (Model.HasUserAccount)
+                    {
+                        <div class="d-flex align-items-center">
+                            <span class="badge bg-success me-2"><i class="fas fa-check me-1"></i>Account Active</span>
+                            <span class="text-muted small">Login account is linked to this staff record.</span>
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted mb-2">No login account has been created for this staff member.</p>
+                        @if (canManageAccounts)
+                        {
+                            <a asp-action="CreateUserAccount" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-key me-1"></i>Create Login Account
+                            </a>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+
+        @if (Model.StaffTypeText == "Teaching" && Model.GradeAssignments.Any())
+        {
+            <div class="col-12 mb-4">
+                <div class="card">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span><i class="fas fa-chalkboard me-2"></i>Grade Assignments</span>
+                        @if (canEdit)
+                        {
+                            <a asp-action="GradeAssignments" asp-route-id="@Model.Id" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-cog me-1"></i>Manage
+                            </a>
+                        }
+                    </div>
+                    <div class="card-body p-0">
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Grade</th>
+                                    <th>Assigned Date</th>
+                                    <th>Class Teacher</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var a in Model.GradeAssignments)
+                                {
+                                    <tr>
+                                        <td>@(string.IsNullOrEmpty(a.GradeName) ? a.GradeId.ToString() : a.GradeName)</td>
+                                        <td>@a.AssignedDate.ToString("dd MMM yyyy")</td>
+                                        <td>
+                                            @if (a.IsClassTeacher)
+                                            {
+                                                <span class="badge bg-warning text-dark"><i class="fas fa-star me-1"></i>Class Teacher</span>
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

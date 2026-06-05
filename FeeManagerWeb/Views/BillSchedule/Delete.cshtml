@@ -1,0 +1,133 @@
+@model FeeManagerApplication.Finance.BillSchedulling.DTOs.BillScheduleDTO
+
+@{
+    ViewData["Title"] = "Delete Bill Schedule";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-10">
+        <div class="card border-danger">
+            <div class="card-header bg-danger text-white">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-exclamation-triangle"></i> Delete Bill Schedule
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="alert alert-danger">
+                    <h5><i class="fas fa-exclamation-triangle"></i> Warning!</h5>
+                    <p class="mb-0">You are about to permanently delete this bill schedule. This action cannot be undone and may affect student accounts.</p>
+                </div>
+
+                <h5 class="mb-3">Bill Schedule Details:</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-5">Bill Code:</dt>
+                            <dd class="col-sm-7">
+                                <span class="badge bg-primary">@Html.DisplayFor(model => model.BillCode)</span>
+                            </dd>
+
+                            <dt class="col-sm-5">Bill Name:</dt>
+                            <dd class="col-sm-7">@Html.DisplayFor(model => model.BillName)</dd>
+
+                            <dt class="col-sm-5">Amount:</dt>
+                            <dd class="col-sm-7">
+                                <strong class="text-success">₵@Html.DisplayFor(model => model.Amount)</strong>
+                            </dd>
+
+                            <dt class="col-sm-5">Description:</dt>
+                            <dd class="col-sm-7">
+                                @if (!string.IsNullOrEmpty(Model.Description))
+                                {
+                                    @Html.DisplayFor(model => model.Description)
+                                }
+                                else
+                                {
+                                    <em class="text-muted">No description</em>
+                                }
+                            </dd>
+                        </dl>
+                    </div>
+
+                    <div class="col-md-6">
+                        <dl class="row">
+                            <dt class="col-sm-5">Grade:</dt>
+                            <dd class="col-sm-7">
+                                @if (Model.GradeId != Guid.Empty)
+                                {
+                                    <span class="badge bg-info">Grade ID: @Model.GradeId</span>
+                                }
+                                else
+                                {
+                                    <em class="text-muted">All Grades</em>
+                                }
+                            </dd>
+
+                            <dt class="col-sm-5">Academic Term:</dt>
+                            <dd class="col-sm-7">
+                                @if (Model.AcademicTermId != Guid.Empty)
+                                {
+                                    <span class="badge bg-primary">Term ID: @Model.AcademicTermId</span>
+                                }
+                                else
+                                {
+                                    <em class="text-muted">Not specified</em>
+                                }
+                            </dd>
+
+                            <dt class="col-sm-5">Created:</dt>
+                            <dd class="col-sm-7">
+                                <small class="text-muted">@Model.CreatedDate.ToString("MMM dd, yyyy")</small>
+                            </dd>
+                        </dl>
+                    </div>
+                </div>
+
+                <div class="alert alert-warning mt-3">
+                    <h6><i class="fas fa-users"></i> Impact Assessment</h6>
+                    <p class="mb-2">
+                        <strong>Target Students:</strong> 
+                        @if (Model.GradeId != Guid.Empty)
+                        {
+                            <span>Students in Grade ID @Model.GradeId</span>
+                        }
+                        else
+                        {
+                            <span>All students in the system</span>
+                        }
+                    </p>
+                    <p class="mb-0">
+                        <strong>Fee Amount:</strong> ₵@Model.Amount.ToString("N2") per student
+                    </p>
+                </div>
+
+                <div class="alert alert-danger">
+                    <i class="fas fa-exclamation-circle"></i>
+                    <strong>Important:</strong> Deleting this bill schedule may affect:
+                    <ul class="mb-0 mt-2">
+                        <li>Student accounts that reference this schedule</li>
+                        <li>Financial reports and calculations</li>
+                        <li>Historical billing records</li>
+                    </ul>
+                </div>
+
+                <form asp-action="Delete" method="post">
+                    <input asp-for="Id" type="hidden" />
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to List
+                        </a>
+                        <div>
+                            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-outline-info">
+                                <i class="fas fa-eye"></i> View Details
+                            </a>
+                            <button type="submit" class="btn btn-danger">
+                                <i class="fas fa-trash"></i> Confirm Delete
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>

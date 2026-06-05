@@ -1,0 +1,260 @@
+@model FeeManagerWeb.Models.UpdateSubscriptionViewModel
+@{
+    ViewData["Title"] = "Edit Subscription";
+    string serviceName = ViewBag.ServiceName ?? "Unknown Service";
+    string studentName = ViewBag.StudentName ?? "Unknown Student";
+    bool isEditable = ViewBag.IsEditable ?? true;
+    string subscriptionStatus = ViewBag.SubscriptionStatus ?? "Active";
+    string readonlyAttr = isEditable ? "" : "readonly disabled";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-8">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-edit me-2"></i>Edit Service Subscription</h4>
+                <small class="text-muted">
+                    <strong>Student:</strong> @studentName<br>
+                    <strong>Service:</strong> @serviceName<br>
+                    <strong>Status:</strong> <span class="badge @(isEditable ? "bg-success" : "bg-warning")">@subscriptionStatus</span>
+                </small>
+            </div>
+            <div class="card-body">
+                @if (!isEditable)
+                {
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle me-2"></i>
+                        <strong>This subscription is @subscriptionStatus.ToLower().</strong> 
+                        Fields are read-only. To make changes, please resume the subscription first.
+                    </div>
+                }
+                
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+                    </div>
+                }
+
+                <form method="post">
+                    @Html.AntiForgeryToken()
+                    
+                    <!-- Pricing Options -->
+                    <div class="card mb-3">
+                        <div class="card-header">
+                            <h6 class="mb-0"><i class="fas fa-dollar-sign me-2"></i>Pricing Options</h6>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-12 mb-3">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="pricingOption" id="useBasePrice" value="base" 
+                                               checked="@(Model.CustomPrice == null)" @Html.Raw(readonlyAttr)>
+                                        <label class="form-check-label" for="useBasePrice">
+                                            <strong>Use Base Price</strong> - Service base price will be used
+                                        </label>
+                                    </div>
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="radio" name="pricingOption" id="useCustom" value="custom"
+                                               checked="@(Model.CustomPrice != null)" @Html.Raw(readonlyAttr)>
+                                        <label class="form-check-label" for="useCustom">
+                                            <strong>Custom Price</strong> - Set a specific price for this student
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6 mb-3" id="customPriceContainer" style="display: @(Model.CustomPrice != null ? "block" : "none");">
+                                    <label asp-for="CustomPrice" class="form-label">Custom Price (₵)</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">₵</span>
+                                        @if (isEditable)
+                                        {
+                                            <input asp-for="CustomPrice" class="form-control" type="number" step="0.01" min="0" 
+                                                   placeholder="Enter custom amount" value="@Model.CustomPrice" />
+                                        }
+                                        else
+                                        {
+                                            <input asp-for="CustomPrice" class="form-control" type="number" step="0.01" min="0" 
+                                                   placeholder="Enter custom amount" value="@Model.CustomPrice" readonly disabled />
+                                        }
+                                    </div>
+                                    <small class="form-text text-muted">
+                                        Set a specific price for this subscription
+                                    </small>
+                                    <span asp-validation-for="CustomPrice" class="text-danger"></span>
+                                </div>
+                            </div>
+
+                            <div id="pricePreview" class="alert alert-secondary" style="display: none;">
+                                <strong>Final Price:</strong> <span id="finalPriceAmount">₵0.00</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label asp-for="Notes" class="form-label">Notes</label>
+                            @if (isEditable)
+                            {
+                                <textarea asp-for="Notes" class="form-control" rows="4" 
+                                          placeholder="Any special notes or conditions for this subscription..."></textarea>
+                            }
+                            else
+                            {
+                                <textarea asp-for="Notes" class="form-control" rows="4" 
+                                          placeholder="Any special notes or conditions for this subscription..." readonly disabled></textarea>
+                            }
+                            <div class="form-text">
+                                <i class="fas fa-info-circle me-1"></i>
+                                Add any special conditions, discounts applied, or important notes about this subscription.
+                            </div>
+                            <span asp-validation-for="Notes" class="text-danger"></span>
+                        </div>
+                    </div>
+
+                    @if (isEditable)
+                    {
+                        <!-- Information Card -->
+                        <div class="alert alert-info">
+                            <h6><i class="fas fa-lightbulb me-1"></i>Helpful Tips:</h6>
+                            <ul class="mb-0">
+                                <li><strong>Custom Price:</strong> Use this to apply student-specific discounts or surcharges</li>
+                                <li><strong>Notes:</strong> Document reasons for price changes (e.g., "Sibling discount applied", "Scholarship recipient")</li>
+                                <li><strong>Status Changes:</strong> Use the action buttons in the subscription list to suspend/resume/terminate</li>
+                            </ul>
+                        </div>
+                    }
+
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                        <a href="@Url.Action("Index")" class="btn btn-secondary me-md-2">
+                            <i class="fas fa-times me-1"></i>Cancel
+                        </a>
+                        @if (isEditable)
+                        {
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i>Update Subscription
+                            </button>
+                        }
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Quick Actions Card -->
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6><i class="fas fa-lightning me-1"></i>Quick Actions</h6>
+            </div>
+            <div class="card-body">
+                @if (!isEditable)
+                {
+                    <!-- Only show Resume button when subscription is suspended/terminated -->
+                    <div class="row justify-content-center">
+                        <div class="col-md-6">
+                            <form method="post" action="@Url.Action("Resume", new { id = ViewBag.SubscriptionId })">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-success w-100 btn-lg"
+                                        onclick="return confirm('Are you sure you want to resume this subscription?')">
+                                    <i class="fas fa-play me-1"></i>Resume Subscription
+                                </button>
+                            </form>
+                            <small class="text-muted d-block text-center mt-2">
+                                <i class="fas fa-info-circle me-1"></i>Resuming will allow editing and billing to continue
+                            </small>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <!-- Show all action buttons when subscription is active -->
+                    <div class="row">
+                        <div class="col-md-6">
+                            <form method="post" action="@Url.Action("Suspend", new { id = ViewBag.SubscriptionId })">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn btn-warning w-100"
+                                        onclick="return confirm('Are you sure you want to suspend this subscription?')">
+                                    <i class="fas fa-pause me-1"></i>Suspend
+                                </button>
+                            </form>
+                        </div>
+                        <div class="col-md-6">
+                            <form method="post" action="@Url.Action("Terminate", new { id = ViewBag.SubscriptionId })">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="endDate" value="@DateTime.Today.ToString("yyyy-MM-dd")" />
+                                <button type="submit" class="btn btn-danger w-100"
+                                        onclick="return confirm('Are you sure you want to terminate this subscription?')">
+                                    <i class="fas fa-stop me-1"></i>Terminate
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const customPriceInput = document.querySelector('input[name="CustomPrice"]');
+            const pricePreview = document.getElementById('pricePreview');
+            const finalPriceAmount = document.getElementById('finalPriceAmount');
+            
+            // Pricing option containers
+            const customPriceContainer = document.getElementById('customPriceContainer');
+            
+            // Pricing option radio buttons
+            const basePriceRadio = document.getElementById('useBasePrice');
+            const customRadio = document.getElementById('useCustom');
+
+            const basePrice = @(ViewBag.ServiceBasePrice ?? 0);
+
+            // Handle pricing option changes
+            function handlePricingOptionChange() {
+                customPriceContainer.style.display = 'none';
+                
+                if (basePriceRadio.checked) {
+                    customPriceInput.value = '';
+                } else if (customRadio.checked) {
+                    customPriceContainer.style.display = 'block';
+                }
+                
+                updatePricePreview();
+            }
+
+            // Update price preview based on selected option
+            function updatePricePreview() {
+                if (!basePrice || basePrice <= 0) {
+                    pricePreview.style.display = 'none';
+                    return;
+                }
+                
+                let finalPrice = basePrice;
+                
+                if (customRadio.checked && customPriceInput.value) {
+                    const customPrice = parseFloat(customPriceInput.value);
+                    if (!isNaN(customPrice) && customPrice >= 0) {
+                        finalPrice = customPrice;
+                    }
+                }
+                
+                finalPriceAmount.textContent = `₵${finalPrice.toFixed(2)}`;
+                pricePreview.style.display = 'block';
+            }
+
+            // Event listeners
+            basePriceRadio.addEventListener('change', handlePricingOptionChange);
+            customRadio.addEventListener('change', handlePricingOptionChange);
+            customPriceInput.addEventListener('input', updatePricePreview);
+            
+            // Initialize
+            handlePricingOptionChange();
+            updatePricePreview();
+        });
+    </script>
+}

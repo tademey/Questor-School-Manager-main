@@ -1,0 +1,205 @@
+﻿@model FeeManagerWeb.Models.CreateSubscriptionViewModel
+@{
+    ViewData["Title"] = "Create Subscription";
+}
+
+<div class="row justify-content-center">
+    <div class="col-md-9">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <div>
+                <h2><i class="fas fa-user-plus me-2"></i>New Service Subscription</h2>
+                <nav aria-label="breadcrumb">
+                    <ol class="breadcrumb mb-0">
+                        <li class="breadcrumb-item"><a asp-action="Dashboard" asp-controller="StudentService">Dashboard</a></li>
+                        <li class="breadcrumb-item active">New Subscription</li>
+                    </ol>
+                </nav>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger">
+                        <h6><i class="fas fa-exclamation-triangle me-1"></i>Please correct the following:</h6>
+                        <ul class="mb-0">
+                            @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                            {
+                                <li>@error.ErrorMessage</li>
+                            }
+                        </ul>
+                    </div>
+                }
+
+                <form method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div class="row g-3">
+                        <!-- Student (AJAX autocomplete) -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-bold">Student <span class="text-danger">*</span></label>
+                            <div class="position-relative">
+                                <input type="text" id="studentSearch" class="form-control"
+                                       placeholder="Type name or student number..." autocomplete="off" />
+                                <input asp-for="StudentId" type="hidden" id="studentIdHidden" />
+                                <ul id="studentResults" class="list-group position-absolute w-100 shadow-sm z-3"
+                                    style="display:none; max-height:220px; overflow-y:auto; top:100%; left:0;"></ul>
+                            </div>
+                            <small id="studentSelectedName" class="text-success fw-semibold" style="display:none;"></small>
+                            <span asp-validation-for="StudentId" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Service -->
+                        <div class="col-md-6">
+                            <label asp-for="StudentServiceId" class="form-label fw-bold">Service <span class="text-danger">*</span></label>
+                            <select asp-for="StudentServiceId" asp-items="ViewBag.Services" class="form-select" id="serviceSelect">
+                                <option value="">Select a service...</option>
+                            </select>
+                            <span asp-validation-for="StudentServiceId" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Start Date -->
+                        <div class="col-md-6">
+                            <label asp-for="StartDate" class="form-label fw-bold">Start Date</label>
+                            <input asp-for="StartDate" class="form-control" type="date" />
+                            <span asp-validation-for="StartDate" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Service preview panel -->
+                        <div class="col-12" id="servicePreviewPanel" style="display:none;">
+                            <div class="alert alert-info py-2 mb-0" id="servicePreview"></div>
+                        </div>
+
+                        <!-- Custom Price -->
+                        <div class="col-md-6">
+                            <label asp-for="CustomPrice" class="form-label fw-bold">Custom Price (₵) <span class="text-muted fw-normal">– optional</span></label>
+                            <div class="input-group">
+                                <span class="input-group-text">₵</span>
+                                <input asp-for="CustomPrice" class="form-control" type="number" step="0.01" min="0"
+                                       placeholder="Leave blank to use service base price" />
+                            </div>
+                            <small class="text-muted">Override the service base price for this student</small>
+                            <span asp-validation-for="CustomPrice" class="text-danger small"></span>
+                        </div>
+
+                        <!-- Condition Key -->
+                        <div class="col-md-6">
+                            <label asp-for="ConditionKey" class="form-label fw-bold">Condition Key <span class="text-muted fw-normal">– optional</span></label>
+                            <input asp-for="ConditionKey" class="form-control" placeholder="e.g. route:accra" />
+                            <small class="text-muted">Used to match billing rules (e.g. transport route)</small>
+                        </div>
+
+                        <!-- Subscription Label -->
+                        <div class="col-md-6">
+                            <label asp-for="SubscriptionLabel" class="form-label fw-bold">Label <span class="text-muted fw-normal">– optional</span></label>
+                            <input asp-for="SubscriptionLabel" class="form-control" placeholder="e.g. Day Boarding, Vegetarian" />
+                        </div>
+
+                        <!-- Notes -->
+                        <div class="col-12">
+                            <label asp-for="Notes" class="form-label fw-bold">Notes <span class="text-muted fw-normal">– optional</span></label>
+                            <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Any special notes..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex gap-2 justify-content-end mt-4">
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="fas fa-times me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-success">
+                            <i class="fas fa-save me-1"></i>Create Subscription
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+    <script>
+        // ── Service preview ───────────────────────────────────────────────────
+        const servicesData = @Html.Raw(Json.Serialize(ViewBag.ServicesData ?? new {}));
+
+        document.getElementById('serviceSelect').addEventListener('change', function () {
+            const panel = document.getElementById('servicePreviewPanel');
+            const preview = document.getElementById('servicePreview');
+            const id = this.value;
+
+            if (id && servicesData[id]) {
+                const s = servicesData[id];
+                preview.innerHTML = `<i class="fas fa-info-circle me-1"></i>
+                    <strong>${s.name ?? s.Name}</strong> &middot; Base Price: <strong>₵${(s.basePrice ?? s.BasePrice).toFixed(2)}</strong>
+                    &middot; Category: ${s.category ?? s.Category} &middot; ${s.billingFrequency ?? s.BillingFrequency}`;
+                panel.style.display = '';
+            } else {
+                panel.style.display = 'none';
+            }
+        });
+
+        const sel = document.getElementById('serviceSelect');
+        if (sel.value) sel.dispatchEvent(new Event('change'));
+
+        // ── Student AJAX autocomplete ─────────────────────────────────────────
+        const searchInput   = document.getElementById('studentSearch');
+        const hiddenInput   = document.getElementById('studentIdHidden');
+        const resultsList   = document.getElementById('studentResults');
+        const selectedLabel = document.getElementById('studentSelectedName');
+        let debounceTimer;
+
+        searchInput.addEventListener('input', function () {
+            clearTimeout(debounceTimer);
+            const q = this.value.trim();
+            if (q.length < 2) { resultsList.style.display = 'none'; return; }
+
+            debounceTimer = setTimeout(async () => {
+                try {
+                    const resp = await fetch(`/StudentServiceSubscription/SearchStudents?q=${encodeURIComponent(q)}`);
+                    const data = await resp.json();
+                    resultsList.innerHTML = '';
+                    if (!data.length) {
+                        resultsList.innerHTML = '<li class="list-group-item text-muted small">No students found</li>';
+                    } else {
+                        data.forEach(s => {
+                            const li = document.createElement('li');
+                            li.className = 'list-group-item list-group-item-action';
+                            li.style.cursor = 'pointer';
+                            li.textContent = `${s.name} (${s.studentNumber})`;
+                            li.addEventListener('click', () => selectStudent(s));
+                            resultsList.appendChild(li);
+                        });
+                    }
+                    resultsList.style.display = '';
+                } catch {
+                    resultsList.style.display = 'none';
+                }
+            }, 250);
+        });
+
+        function selectStudent(s) {
+            hiddenInput.value = s.id;
+            searchInput.value = `${s.name} (${s.studentNumber})`;
+            selectedLabel.textContent = `Selected: ${s.name} — ${s.studentNumber}`;
+            selectedLabel.style.display = '';
+            resultsList.style.display = 'none';
+        }
+
+        // Dismiss dropdown on outside click
+        document.addEventListener('click', e => {
+            if (!searchInput.contains(e.target) && !resultsList.contains(e.target))
+                resultsList.style.display = 'none';
+        });
+
+        // Prevent form submit if no student selected
+        document.querySelector('form').addEventListener('submit', function (e) {
+            if (!hiddenInput.value) {
+                e.preventDefault();
+                searchInput.classList.add('is-invalid');
+                searchInput.focus();
+            }
+        });
+        searchInput.addEventListener('input', () => searchInput.classList.remove('is-invalid'));
+    </script>
+}

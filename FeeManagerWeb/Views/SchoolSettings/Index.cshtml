@@ -1,0 +1,365 @@
+@model FeeManagerWeb.Models.SchoolSettingsViewModel
+@{
+    ViewData["Title"] = "School Information";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <!-- Notifications -->
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>@TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1 class="h3 mb-0 text-primary">
+                        <i class="fas fa-school me-2"></i>School Information
+                    </h1>
+                    <p class="text-muted mb-0">Manage your school's information for billing documents and reports</p>
+                </div>
+            </div>
+
+            <!-- Form Card -->
+            <div class="card shadow">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-edit me-2"></i>Update School Details
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form asp-action="Index" method="post">
+                        @Html.AntiForgeryToken()
+                        
+                        <!-- Basic School Information -->
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="SchoolName" class="form-label">
+                                        <i class="fas fa-school me-1"></i>School Name *
+                                    </label>
+                                    <input asp-for="SchoolName" class="form-control" placeholder="Excellence Academy" />
+                                    <span asp-validation-for="SchoolName" class="text-danger"></span>
+                                    <div class="form-text">Official name of your school</div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label asp-for="RegistrationNumber" class="form-label">
+                                        <i class="fas fa-certificate me-1"></i>Registration Number
+                                    </label>
+                                    <input asp-for="RegistrationNumber" class="form-control" placeholder="REG/2024/001" />
+                                    <span asp-validation-for="RegistrationNumber" class="text-danger"></span>
+                                    <div class="form-text">Official registration number</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Address Information -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-map-marker-alt me-2"></i>Address Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-8">
+                                        <div class="mb-3">
+                                            <label asp-for="Address" class="form-label">
+                                                <i class="fas fa-road me-1"></i>Street Address
+                                            </label>
+                                            <input asp-for="Address" class="form-control" placeholder="123 Education Lane" />
+                                            <span asp-validation-for="Address" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label asp-for="City" class="form-label">
+                                                <i class="fas fa-city me-1"></i>City
+                                            </label>
+                                            <input asp-for="City" class="form-control" placeholder="Knowledge City" />
+                                            <span asp-validation-for="City" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label asp-for="State" class="form-label">
+                                                <i class="fas fa-flag me-1"></i>State/Province
+                                            </label>
+                                            <input asp-for="State" class="form-control" placeholder="Greater Accra" />
+                                            <span asp-validation-for="State" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label asp-for="PostalCode" class="form-label">
+                                                <i class="fas fa-mail-bulk me-1"></i>Postal Code
+                                            </label>
+                                            <input asp-for="PostalCode" class="form-control" placeholder="GA-123-4567" />
+                                            <span asp-validation-for="PostalCode" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label asp-for="Country" class="form-label">
+                                                <i class="fas fa-globe me-1"></i>Country
+                                            </label>
+                                            <input asp-for="Country" class="form-control" placeholder="Ghana" />
+                                            <span asp-validation-for="Country" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Contact Information -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-phone me-2"></i>Contact Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label asp-for="Phone" class="form-label">
+                                                <i class="fas fa-phone me-1"></i>Phone
+                                            </label>
+                                            <input asp-for="Phone" class="form-control" placeholder="+233 123 456 789" />
+                                            <span asp-validation-for="Phone" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label asp-for="Fax" class="form-label">
+                                                <i class="fas fa-fax me-1"></i>Fax
+                                            </label>
+                                            <input asp-for="Fax" class="form-control" placeholder="+233 123 456 788" />
+                                            <span asp-validation-for="Fax" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label asp-for="Email" class="form-label">
+                                                <i class="fas fa-envelope me-1"></i>School Email
+                                            </label>
+                                            <input asp-for="Email" type="email" class="form-control" placeholder="info@excellenceacademy.edu.gh" />
+                                            <span asp-validation-for="Email" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label asp-for="Website" class="form-label">
+                                                <i class="fas fa-globe me-1"></i>Website
+                                            </label>
+                                            <input asp-for="Website" class="form-control" placeholder="www.excellenceacademy.edu.gh" />
+                                            <span asp-validation-for="Website" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label asp-for="TaxNumber" class="form-label">
+                                                <i class="fas fa-file-invoice me-1"></i>Tax Number
+                                            </label>
+                                            <input asp-for="TaxNumber" class="form-control" placeholder="TAX123456789" />
+                                            <span asp-validation-for="TaxNumber" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Principal Information -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-user-tie me-2"></i>Principal Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label asp-for="PrincipalName" class="form-label">
+                                                <i class="fas fa-user me-1"></i>Principal Name
+                                            </label>
+                                            <input asp-for="PrincipalName" class="form-control" placeholder="Dr. Sarah Johnson" />
+                                            <span asp-validation-for="PrincipalName" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label asp-for="PrincipalEmail" class="form-label">
+                                                <i class="fas fa-envelope me-1"></i>Principal Email
+                                            </label>
+                                            <input asp-for="PrincipalEmail" type="email" class="form-control" placeholder="principal@excellenceacademy.edu.gh" />
+                                            <span asp-validation-for="PrincipalEmail" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <div class="mb-3">
+                                            <label asp-for="PrincipalPhone" class="form-label">
+                                                <i class="fas fa-phone me-1"></i>Principal Phone
+                                            </label>
+                                            <input asp-for="PrincipalPhone" class="form-control" placeholder="+233 123 456 790" />
+                                            <span asp-validation-for="PrincipalPhone" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Regional Settings -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-globe me-2"></i>Regional Settings</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label asp-for="TimeZone" class="form-label">
+                                                <i class="fas fa-clock me-1"></i>Time Zone *
+                                            </label>
+                                            <select asp-for="TimeZone" class="form-control">
+                                                <option value="">Select Time Zone</option>
+                                                <option value="UTC">UTC (Coordinated Universal Time)</option>
+                                                <option value="Africa/Accra">Ghana Standard Time (GMT)</option>
+                                                <option value="America/New_York">Eastern Time (US & Canada)</option>
+                                                <option value="America/Chicago">Central Time (US & Canada)</option>
+                                                <option value="America/Denver">Mountain Time (US & Canada)</option>
+                                                <option value="America/Los_Angeles">Pacific Time (US & Canada)</option>
+                                                <option value="Europe/London">London</option>
+                                                <option value="Europe/Paris">Paris</option>
+                                                <option value="Asia/Tokyo">Tokyo</option>
+                                                <option value="Australia/Sydney">Sydney</option>
+                                            </select>
+                                            <span asp-validation-for="TimeZone" class="text-danger"></span>
+                                            <div class="form-text">Time zone for school operations and reports</div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="mb-3">
+                                            <label asp-for="Currency" class="form-label">
+                                                <i class="fas fa-coins me-1"></i>Currency *
+                                            </label>
+                                            <select asp-for="Currency" class="form-control" id="currencySelect">
+                                                <option value="">Select Currency</option>
+                                                @if (ViewBag.AvailableCurrencies != null)
+                                                {
+                                                    foreach (var currency in (List<FeeManagerWeb.Services.CurrencyOption>)ViewBag.AvailableCurrencies)
+                                                    {
+                                                        <option value="@currency.Code" data-symbol="@currency.Symbol">@currency.Code - @currency.DisplayName (@currency.Symbol)</option>
+                                                    }
+                                                }
+                                                else
+                                                {
+                                                    <option value="USD">USD - US Dollar ($)</option>
+                                                    <option value="EUR">EUR - Euro (€)</option>
+                                                    <option value="GBP">GBP - British Pound (£)</option>
+                                                    <option value="CAD">CAD - Canadian Dollar (C$)</option>
+                                                    <option value="AUD">AUD - Australian Dollar (A$)</option>
+                                                    <option value="JPY">JPY - Japanese Yen (¥)</option>
+                                                    <option value="GHS">GHS - Ghana Cedi (₵)</option>
+                                                    <option value="NGN">NGN - Nigerian Naira (₦)</option>
+                                                }
+                                            </select>
+                                            <span asp-validation-for="Currency" class="text-danger"></span>
+                                            <div class="form-text">Currency for all fee calculations and displays</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="alert alert-info">
+                                    <i class="fas fa-info-circle me-2"></i>
+                                    <strong>Important:</strong> Changing the currency will affect how all monetary amounts are displayed throughout the system. This change will apply to all future transactions and reports.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Additional Information -->
+                        <div class="card mb-3">
+                            <div class="card-header bg-light">
+                                <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Additional Information</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="row">
+                                    <div class="col-md-12">
+                                        <div class="mb-3">
+                                            <label asp-for="Motto" class="form-label">
+                                                <i class="fas fa-quote-left me-1"></i>School Motto
+                                            </label>
+                                            <input asp-for="Motto" class="form-control" placeholder="Excellence in Education" />
+                                            <span asp-validation-for="Motto" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-12">
+                                        <div class="mb-3">
+                                            <label asp-for="Description" class="form-label">
+                                                <i class="fas fa-file-alt me-1"></i>School Description
+                                            </label>
+                                            <textarea asp-for="Description" class="form-control" rows="4" placeholder="Brief description of the school, its mission, vision, and values. This will appear on official documents and reports."></textarea>
+                                            <span asp-validation-for="Description" class="text-danger"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a href="@Url.Action("Index", "Home")" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save me-1"></i>Save School Information
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Information Card -->
+            <div class="card mt-4 border-info">
+                <div class="card-body">
+                    <div class="d-flex align-items-center">
+                        <div class="me-3">
+                            <i class="fas fa-info-circle fa-2x text-info"></i>
+                        </div>
+                        <div>
+                            <h6 class="mb-1">How is this information used?</h6>
+                            <p class="mb-0 small text-muted">
+                                School information appears on printed bills, receipts, reports, and other official documents. 
+                                It helps identify your institution and provides contact details for parents and authorities.
+                                This information is also used for compliance reporting and audit documentation.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

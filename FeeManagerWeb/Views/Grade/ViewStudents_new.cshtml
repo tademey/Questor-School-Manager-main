@@ -1,0 +1,315 @@
+@model FeeManagerWeb.Models.GradeStudentsViewModel
+@{
+    ViewData["Title"] = $"Students in {Model.GradeName}";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-12">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2>Students in @Model.GradeName</h2>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item"><a asp-controller="Grade" asp-action="Index">Grade Management</a></li>
+                            <li class="breadcrumb-item active" aria-current="page">@Model.GradeName Students</li>
+                        </ol>
+                    </nav>
+                </div>
+                <div>
+                    <a asp-controller="Student" asp-action="Create" asp-route-gradeId="@Model.Grade.Id" class="btn btn-success">
+                        <i class="fas fa-plus"></i> Add Student to Grade
+                    </a>
+                    <a asp-controller="Grade" asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Grades
+                    </a>
+                </div>
+            </div>
+
+            <!-- Grade Information Card -->
+            <div class="card mb-4">
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h5 class="card-title">@Model.GradeName</h5>
+                            <p class="card-text">
+                                <strong>Level:</strong> @Model.LevelName (Level @Model.LevelNumber)<br>
+                                <strong>Grade Number:</strong> @Model.Grade.GradeNumber<br>
+                                <strong>Status:</strong> 
+                                <span class="badge @(Model.IsGradeActive ? "bg-success" : "bg-secondary")">
+                                    @(Model.IsGradeActive ? "Active" : "Inactive")
+                                </span>
+                            </p>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <div class="btn-group" role="group">
+                                <a asp-controller="Grade" asp-action="EditGrade" asp-route-id="@Model.Grade.Id" 
+                                   class="btn btn-outline-primary">
+                                    <i class="fas fa-edit"></i> Edit Grade
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Student Statistics -->
+            <div class="row mb-4">
+                <div class="col-md-4">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">Total Students</h5>
+                            <h2>@Model.TotalStudents</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-info text-white">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">Male Students</h5>
+                            <h2>@Model.MaleStudents</h2>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card bg-warning text-white">
+                        <div class="card-body text-center">
+                            <h5 class="card-title">Female Students</h5>
+                            <h2>@Model.FemaleStudents</h2>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions Card -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h6 class="mb-0">Quick Actions</h6>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <a asp-controller="Student" asp-action="Create" asp-route-gradeId="@Model.Grade.Id" 
+                               class="btn btn-outline-success w-100 mb-2">
+                                <i class="fas fa-user-plus"></i> Enroll New Student
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a asp-controller="Student" asp-action="Index" asp-route-gradeId="@Model.Grade.Id" 
+                               class="btn btn-outline-info w-100 mb-2">
+                                <i class="fas fa-list"></i> View All Students
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <a asp-controller="Grade" asp-action="EditGrade" asp-route-id="@Model.Grade.Id" 
+                               class="btn btn-outline-primary w-100 mb-2">
+                                <i class="fas fa-edit"></i> Edit Grade Settings
+                            </a>
+                        </div>
+                        <div class="col-md-3">
+                            <button type="button" class="btn btn-outline-warning w-100 mb-2" id="moveStudentsBtn" disabled>
+                                <i class="fas fa-exchange-alt"></i> Move Selected Students
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Students List -->
+            @if (Model.Students.Any())
+            {
+                <form id="moveStudentsForm" method="post" asp-action="MoveStudents">
+                    <input type="hidden" name="fromGradeId" value="@Model.Grade.Id" />
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">Active Students List</h5>
+                            <span class="badge bg-secondary">@Model.TotalStudents active students</span>
+                        </div>
+                        <div class="card-body p-0">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0">
+                                    <thead class="table-light">
+                                        <tr>
+                                            <th style="width: 50px;">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="selectAll">
+                                                    <label class="form-check-label" for="selectAll">All</label>
+                                                </div>
+                                            </th>
+                                            <th>Student Number</th>
+                                            <th>Admission Number</th>
+                                            <th>Full Name</th>
+                                            <th>Gender</th>
+                                            <th>Date of Birth</th>
+                                            <th>Age</th>
+                                            <th>Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var student in Model.Students.OrderBy(s => s.StudentNumber))
+                                        {
+                                            <tr>
+                                                <td>
+                                                    <div class="form-check">
+                                                        <input class="form-check-input student-checkbox" type="checkbox" 
+                                                               name="studentIds" value="@student.ID" id="student_@student.ID">
+                                                    </div>
+                                                </td>
+                                                <td>
+                                                    <strong>@student.StudentNumber</strong>
+                                                </td>
+                                                <td>@student.AdmissionNumber</td>
+                                                <td>@student.LastName @student.FirstName</td>
+                                                <td>@student.Sex</td>
+                                                <td>@student.DateOfBirth.ToString("MMM dd, yyyy")</td>
+                                                <td>@(DateTime.Now.Year - student.DateOfBirth.Year)</td>
+                                                <td>
+                                                    <div class="btn-group" role="group">
+                                                        <a asp-controller="Student" asp-action="Details" asp-route-id="@student.ID" 
+                                                           class="btn btn-outline-info btn-sm" title="View Details">
+                                                            <i class="fas fa-eye"></i>
+                                                        </a>
+                                                        <a asp-controller="Student" asp-action="Edit" asp-route-id="@student.ID" 
+                                                           class="btn btn-outline-primary btn-sm" title="Edit Student">
+                                                            <i class="fas fa-edit"></i>
+                                                        </a>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <small class="text-muted">
+                                        Showing @Model.TotalStudents active students in @Model.GradeName
+                                    </small>
+                                </div>
+                                <div class="col-md-6 text-end">
+                                    <a asp-controller="Student" asp-action="Create" asp-route-gradeId="@Model.Grade.Id" class="btn btn-success btn-sm">
+                                        <i class="fas fa-plus"></i> Add New Student
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <div class="alert alert-info">
+                    <div class="d-flex align-items-center">
+                        <div class="flex-grow-1">
+                            <h4>No Active Students Enrolled</h4>
+                            <p class="mb-0">There are currently no active students enrolled in @Model.GradeName. Start by adding students to this grade.</p>
+                        </div>
+                        <div>
+                            <a asp-controller="Student" asp-action="Create" asp-route-gradeId="@Model.Grade.Id" class="btn btn-success">
+                                <i class="fas fa-plus"></i> Add First Student
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+<!-- Move Students Modal -->
+<div class="modal fade" id="moveStudentsModal" tabindex="-1" aria-labelledby="moveStudentsModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="moveStudentsModalLabel">Move Selected Students</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label for="targetGradeSelect" class="form-label">Select Target Grade:</label>
+                    <select class="form-select" id="targetGradeSelect" name="toGradeId">
+                        <option value="">Choose a grade...</option>
+                        @foreach (var grade in Model.AllGrades.OrderBy(g => g.LevelNumber).ThenBy(g => g.GradeNumber))
+                        {
+                            <option value="@grade.Id">@grade.GradeName (Level @(grade.LevelNumber))</option>
+                        }
+                    </select>
+                </div>
+                <div id="selectedStudentsInfo" class="alert alert-info">
+                    <span id="selectedCount">0</span> student(s) selected for moving.
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-warning" id="confirmMoveBtn">Move Students</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Select All functionality
+            $('#selectAll').change(function() {
+                $('.student-checkbox').prop('checked', this.checked);
+                updateMoveButton();
+            });
+
+            // Individual checkbox change
+            $('.student-checkbox').change(function() {
+                updateMoveButton();
+                
+                // Update "Select All" checkbox state
+                const totalCheckboxes = $('.student-checkbox').length;
+                const checkedCheckboxes = $('.student-checkbox:checked').length;
+                
+                $('#selectAll').prop('indeterminate', checkedCheckboxes > 0 && checkedCheckboxes < totalCheckboxes);
+                $('#selectAll').prop('checked', checkedCheckboxes === totalCheckboxes);
+            });
+
+            // Move Students button click
+            $('#moveStudentsBtn').click(function() {
+                const selectedCount = $('.student-checkbox:checked').length;
+                if (selectedCount > 0) {
+                    $('#selectedCount').text(selectedCount);
+                    $('#moveStudentsModal').modal('show');
+                } else {
+                    alert('Please select at least one student to move.');
+                }
+            });
+
+            // Confirm move
+            $('#confirmMoveBtn').click(function() {
+                const targetGradeId = $('#targetGradeSelect').val();
+                if (!targetGradeId) {
+                    alert('Please select a target grade.');
+                    return;
+                }
+
+                // Add the target grade to the form and submit
+                $('<input>').attr({
+                    type: 'hidden',
+                    name: 'toGradeId',
+                    value: targetGradeId
+                }).appendTo('#moveStudentsForm');
+
+                $('#moveStudentsForm').submit();
+            });
+
+            function updateMoveButton() {
+                const selectedCount = $('.student-checkbox:checked').length;
+                $('#moveStudentsBtn').prop('disabled', selectedCount === 0);
+                
+                if (selectedCount > 0) {
+                    $('#moveStudentsBtn').html(`<i class="fas fa-exchange-alt"></i> Move ${selectedCount} Student(s)`);
+                } else {
+                    $('#moveStudentsBtn').html('<i class="fas fa-exchange-alt"></i> Move Selected Students');
+                }
+            }
+        });
+    </script>
+}

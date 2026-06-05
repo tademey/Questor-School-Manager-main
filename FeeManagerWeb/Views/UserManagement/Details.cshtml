@@ -1,0 +1,126 @@
+@model FeeManagerDomain.Identity.ApplicationUser
+@{
+    ViewData["Title"] = "User Details";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h4 class="card-title mb-0">
+                    <i class="fas fa-user me-2"></i>User Details
+                </h4>
+                <div>
+                    <a asp-action="Edit" asp-route-id="@Model.Id" class="btn btn-primary btn-sm">
+                        <i class="fas fa-edit me-1"></i>Edit User
+                    </a>
+                    <a asp-action="Index" class="btn btn-secondary btn-sm">
+                        <i class="fas fa-arrow-left me-1"></i>Back to List
+                    </a>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h5 class="card-title mb-0">Personal Information</h5>
+                            </div>
+                            <div class="card-body">
+                                <div class="row mb-3">
+                                    <div class="col-sm-4">
+                                        <strong>Full Name:</strong>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        @Model.FirstName @Model.LastName
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-sm-4">
+                                        <strong>Email:</strong>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        @Model.Email
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-sm-4">
+                                        <strong>Employee Number:</strong>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        @(Model.EmployeeNumber ?? "Not Assigned")
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-sm-4">
+                                        <strong>Status:</strong>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        @if (Model.IsActive)
+                                        {
+                                            <span class="badge bg-success">Active</span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">Inactive</span>
+                                        }
+                                    </div>
+                                </div>
+                                <div class="row mb-3">
+                                    <div class="col-sm-4">
+                                        <strong>Created Date:</strong>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        @Model.CreatedDate.ToString("MMM dd, yyyy")
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="card h-100">
+                            <div class="card-header">
+                                <h5 class="card-title mb-0">Organization Information</h5>
+                            </div>
+                            <div class="card-body">
+                                @if (User.IsInRole("SuperAdmin"))
+                                {
+                                    <div class="row mb-3">
+                                        <div class="col-sm-4">
+                                            <strong>Tenant:</strong>
+                                        </div>
+                                        <div class="col-sm-8">
+                                            @if (Model.Tenant != null)
+                                            {
+                                                <span class="badge bg-info">@Model.Tenant.Name</span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge bg-secondary">Global</span>
+                                            }
+                                        </div>
+                                    </div>
+                                }
+                                <div class="row mb-3">
+                                    <div class="col-sm-4">
+                                        <strong>Roles:</strong>
+                                    </div>
+                                    <div class="col-sm-8">
+                                        @foreach (var userRole in Model.UserRoles)
+                                        {
+                                            <span class="badge bg-secondary me-1">@userRole.Role.Name</span>
+                                        }
+                                        @if (!Model.UserRoles.Any())
+                                        {
+                                            <span class="text-muted">No roles assigned</span>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

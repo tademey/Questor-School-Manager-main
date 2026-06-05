@@ -1,0 +1,216 @@
+@model IEnumerable<FeeManagerApplication.Finance.DTOs.StudentAccountDTO>
+
+@{
+    ViewData["Title"] = "Bill Payment Lines Management";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-list-alt me-2"></i>Bill Payment Lines Management</h2>
+                <div>
+                    <form asp-action="AddBillPaymentLinesForCurrentTerm" method="post" style="display: inline;" id="addBillPaymentLinesForm">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn btn-success" id="addLinesButton">
+                            <i class="fas fa-plus-circle me-1"></i>Add Lines for Current Term
+                        </button>
+                    </form>
+                    <a asp-action="Index" class="btn btn-secondary ms-2">
+                        <i class="fas fa-arrow-left me-1"></i>Back to Accounts
+                    </a>
+                </div>
+            </div>
+
+            @if (ViewBag.Error != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>@ViewBag.Error
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @if (TempData["SuccessMessage"] != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>@TempData["SuccessMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            @if (TempData["ErrorMessage"] != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>@TempData["ErrorMessage"]
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            }
+
+            <div class="card">
+                <div class="card-header bg-info text-white">
+                    <h5 class="card-title mb-0">
+                        <i class="fas fa-table me-2"></i>Student Bill Payment Lines Overview
+                        <span class="badge bg-light text-dark ms-2">@Model.Count() students</span>
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <div class="card bg-light">
+                            <div class="card-body">
+                                <h6 class="card-title"><i class="fas fa-info-circle me-1"></i>About Bill Payment Lines</h6>
+                                <p class="card-text mb-1">
+                                    <small class="text-muted">
+                                        Bill Payment Lines represent the financial record for each student in each academic term. 
+                                        Each line tracks bills assigned and payments made for that specific term. 
+                                        Use the "Add Lines for Current Term" button to create bill payment lines for all active students 
+                                        in the current academic term.
+                                    </small>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    @if (Model.Any())
+                    {
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover">
+                                <thead class="table-dark">
+                                    <tr>
+                                        <th>Student Number</th>
+                                        <th>Student Name</th>
+                                        <th>Payment Lines</th>
+                                        <th>Total Billed</th>
+                                        <th>Total Paid</th>
+                                        <th>Current Balance</th>
+                                        <th>Account Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var account in Model.OrderBy(a => a.StudentNumber))
+                                    {
+                                        <tr>
+                                            <td>
+                                                <strong>@account.StudentNumber</strong>
+                                            </td>
+                                            <td>@account.StudentFullName</td>
+                                            <td>
+                                                <span class="badge bg-info">@account.BillPaymentLinesCount lines</span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-primary">@account.TotalBilled.ToString("C")</span>
+                                            </td>
+                                            <td>
+                                                <span class="badge bg-success">@account.TotalPaid.ToString("C")</span>
+                                            </td>
+                                            <td>
+                                                @if (account.Balance > 0)
+                                                {
+                                                    <span class="badge bg-danger">@account.Balance.ToString("C")</span>
+                                                }
+                                                else if (account.Balance < 0)
+                                                {
+                                                    <span class="badge bg-warning">@account.Balance.ToString("C")</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-success">Paid</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                @if (account.IsActive)
+                                                {
+                                                    <span class="badge bg-success">Active</span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge bg-secondary">Inactive</span>
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="btn-group" role="group">
+                                                    <a asp-action="Details" asp-route-id="@account.StudentNumber" 
+                                                       class="btn btn-sm btn-outline-primary" title="View Details">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    <a asp-action="MakePayment" asp-route-studentNumber="@account.StudentNumber" 
+                                                       class="btn btn-sm btn-outline-success" title="Make Payment">
+                                                        <i class="fas fa-credit-card"></i>
+                                                    </a>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- Summary Statistics -->
+                        <div class="row mt-4">
+                            <div class="col-md-3">
+                                <div class="card bg-primary text-white">
+                                    <div class="card-body text-center">
+                                        <h5>Total Students</h5>
+                                        <h3>@Model.Count()</h3>
+                                        <small>With accounts</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-info text-white">
+                                    <div class="card-body text-center">
+                                        <h5>Total Payment Lines</h5>
+                                        <h3>@Model.Sum(a => a.BillPaymentLinesCount)</h3>
+                                        <small>Across all terms</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-success text-white">
+                                    <div class="card-body text-center">
+                                        <h5>Total Collections</h5>
+                                        <h3>@Model.Sum(a => a.TotalPaid).ToString("C")</h3>
+                                        <small>All payments</small>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="card bg-warning text-white">
+                                    <div class="card-body text-center">
+                                        <h5>Outstanding</h5>
+                                        <h3>@Model.Sum(a => a.Balance).ToString("C")</h3>
+                                        <small>Total balance</small>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                    else
+                    {
+                        <div class="text-center py-5">
+                            <i class="fas fa-clipboard-list fa-3x text-muted mb-3"></i>
+                            <h5 class="text-muted">No student accounts found</h5>
+                            <p class="text-muted">Student accounts will appear here once they are created.</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Handle Add Bill Payment Lines form submission
+            $('#addBillPaymentLinesForm').on('submit', function(e) {
+                if (!confirm('This will add bill payment lines for the current term to all active students who don\'t already have them. Continue?')) {
+                    e.preventDefault();
+                    return false;
+                }
+                
+                $('#addLinesButton').prop('disabled', true).html('<i class="fas fa-spinner fa-spin me-1"></i>Adding Lines...');
+            });
+        });
+    </script>
+}

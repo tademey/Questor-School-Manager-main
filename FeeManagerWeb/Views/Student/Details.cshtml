@@ -1,0 +1,156 @@
+@model FeeManagerApplication.Students.DTOs.StudentDTO
+@{
+    ViewData["Title"] = "Student Details";
+}
+
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <h2><i class="fas fa-user"></i> Student Details</h2>
+                        <div>
+                            @if (Model.IsActive)
+                            {
+                                <span class="badge bg-success fs-6">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary fs-6">@Model.InactiveReasonText</span>
+                                @if (Model.InactiveDate.HasValue)
+                                {
+                                    <br><small class="text-muted">Since: @Model.InactiveDate.Value.ToString("MMM dd, yyyy")</small>
+                                }
+                            }
+                        </div>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th style="width: 40%;">Student Number:</th>
+                                    <td><strong>@Model.StudentNumber</strong></td>
+                                </tr>
+                                <tr>
+                                    <th>Admission Number:</th>
+                                    <td>@Model.AdmissionNumber</td>
+                                </tr>
+                                <tr>
+                                    <th>Full Name:</th>
+                                    <td><strong>@Model.FullName</strong></td>
+                                </tr>
+                                <tr>
+                                    <th>Gender:</th>
+                                    <td>@(string.IsNullOrEmpty(Model.Sex) ? "Not specified" : Model.Sex)</td>
+                                </tr>
+                            </table>
+                        </div>
+                        <div class="col-md-6">
+                            <table class="table table-borderless">
+                                <tr>
+                                    <th style="width: 40%;">Date of Birth:</th>
+                                    <td>@Model.DateOfBirth.ToString("MMMM dd, yyyy")</td>
+                                </tr>
+                                <tr>
+                                    <th>Age:</th>
+                                    <td><strong>@Model.Age years old</strong></td>
+                                </tr>
+                                <tr>
+                                    <th>Grade:</th>
+                                    <td>@Model.GradeName</td>
+                                </tr>
+                                <tr>
+                                    <th>Level:</th>
+                                    <td>@Model.LevelName</td>
+                                </tr>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    @if (!Model.IsActive)
+                    {
+                        <div class="row mt-4">
+                            <div class="col-12">
+                                <div class="alert alert-warning">
+                                    <h6><i class="fas fa-info-circle"></i> Inactive Status Details</h6>
+                                    <table class="table table-borderless mb-0">
+                                        <tr>
+                                            <th style="width: 20%;">Reason:</th>
+                                            <td><strong>@Model.InactiveReasonText</strong></td>
+                                        </tr>
+                                        @if (Model.InactiveDate.HasValue)
+                                        {
+                                            <tr>
+                                                <th>Date Deactivated:</th>
+                                                <td>@Model.InactiveDate.Value.ToString("MMMM dd, yyyy")</td>
+                                            </tr>
+                                        }
+                                        @if (!string.IsNullOrWhiteSpace(Model.InactiveNotes))
+                                        {
+                                            <tr>
+                                                <th>Notes:</th>
+                                                <td>@Model.InactiveNotes</td>
+                                            </tr>
+                                        }
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    }
+
+                    <!-- Quick Navigation Links -->
+                    <div class="row mt-4">
+                        <div class="col-12">
+                            <div class="card bg-light">
+                                <div class="card-body">
+                                    <h6 class="card-title"><i class="fas fa-link"></i> Quick Links</h6>
+                                    <div class="d-flex flex-wrap gap-2">
+                                        <a asp-controller="StudentAccount" asp-action="Details" asp-route-id="@Model.StudentNumber" class="btn btn-outline-primary btn-sm">
+                                            <i class="fas fa-wallet"></i> Account Details
+                                        </a>
+                                        <a asp-controller="StudentServiceSubscription" asp-action="StudentSummary" asp-route-studentId="@Model.ID" class="btn btn-outline-success btn-sm">
+                                            <i class="fas fa-list-check"></i> Service Subscriptions
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="d-flex justify-content-between">
+                        <a asp-action="Index" class="btn btn-secondary">
+                            <i class="fas fa-arrow-left"></i> Back to List
+                        </a>
+                        <div>
+                            <a asp-action="Edit" asp-route-id="@Model.ID" class="btn btn-primary">
+                                <i class="fas fa-edit"></i> Edit
+                            </a>
+                            @if (Model.IsActive)
+                            {
+                                <a asp-action="DeactivateStudent" asp-route-id="@Model.ID" class="btn btn-warning ms-2">
+                                    <i class="fas fa-user-times"></i> Deactivate
+                                </a>
+                            }
+                            else
+                            {
+                                <form asp-action="ActivateStudent" asp-route-id="@Model.ID" method="post" style="display:inline;">
+                                    <button type="submit" class="btn btn-success ms-2" 
+                                            onclick="return confirm('Are you sure you want to activate this student?')">
+                                        <i class="fas fa-user-check"></i> Activate
+                                    </button>
+                                </form>
+                            }
+                            <a asp-action="Delete" asp-route-id="@Model.ID" class="btn btn-danger ms-2">
+                                <i class="fas fa-trash"></i> Delete
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

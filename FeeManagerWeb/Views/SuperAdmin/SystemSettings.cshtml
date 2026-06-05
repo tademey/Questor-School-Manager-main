@@ -1,0 +1,286 @@
+@{
+    ViewData["Title"] = "System Settings";
+}
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h2><i class="fas fa-cog text-secondary"></i> System Settings</h2>
+                    <p class="text-muted">Configure global system settings and preferences</p>
+                </div>
+                <div>
+                    <a asp-action="Index" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left"></i> Back to Dashboard
+                    </a>
+                </div>
+            </div>
+
+            <div class="row">
+                <!-- General Settings -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-sliders-h"></i> General Settings</h5>
+                        </div>
+                        <div class="card-body">
+                            <form>
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Application Name</label>
+                                    <input type="text" class="form-control" value="Fee Manager System" />
+                                    <small class="form-text text-muted">The name displayed throughout the application.</small>
+                                </div>
+                                
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Default Time Zone</label>
+                                    <select class="form-control">
+                                        <option value="UTC" selected>UTC (Coordinated Universal Time)</option>
+                                        <option value="America/New_York">Eastern Time</option>
+                                        <option value="America/Los_Angeles">Pacific Time</option>
+                                        <option value="Europe/London">London</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Default Currency</label>
+                                    <select class="form-control">
+                                        <option value="USD" selected>USD - US Dollar</option>
+                                        <option value="EUR">EUR - Euro</option>
+                                        <option value="NGN">NGN - Nigerian Naira</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="maintenanceMode">
+                                    <label class="form-check-label" for="maintenanceMode">
+                                        Enable Maintenance Mode
+                                    </label>
+                                    <small class="form-text text-muted d-block">Temporarily disable access for all tenants.</small>
+                                </div>
+
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="fas fa-save"></i> Save General Settings
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Settings -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-warning text-dark">
+                            <h5 class="mb-0"><i class="fas fa-shield-alt"></i> Security Settings</h5>
+                        </div>
+                        <div class="card-body">
+                            <form>
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Session Timeout (minutes)</label>
+                                    <input type="number" class="form-control" value="30" min="5" max="480" />
+                                    <small class="form-text text-muted">How long users can remain idle before logout.</small>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Password Policy</label>
+                                    <select class="form-control">
+                                        <option value="basic">Basic (8+ characters)</option>
+                                        <option value="standard" selected>Standard (8+ chars, mixed case, numbers)</option>
+                                        <option value="strong">Strong (12+ chars, mixed case, numbers, symbols)</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="twoFactorRequired" checked>
+                                    <label class="form-check-label" for="twoFactorRequired">
+                                        Require Two-Factor Authentication
+                                    </label>
+                                </div>
+
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="auditLogging" checked>
+                                    <label class="form-check-label" for="auditLogging">
+                                        Enable Audit Logging
+                                    </label>
+                                </div>
+
+                                <button type="submit" class="btn btn-warning">
+                                    <i class="fas fa-shield-alt"></i> Update Security Settings
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Email Settings -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="mb-0"><i class="fas fa-envelope"></i> Email Settings</h5>
+                        </div>
+                        <div class="card-body">
+                            <form>
+                                <div class="form-group mb-3">
+                                    <label class="form-label">SMTP Server</label>
+                                    <input type="text" class="form-control" placeholder="smtp.gmail.com" />
+                                </div>
+
+                                <div class="row">
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">Port</label>
+                                            <input type="number" class="form-control" value="587" />
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="form-group mb-3">
+                                            <label class="form-label">Encryption</label>
+                                            <select class="form-control">
+                                                <option value="none">None</option>
+                                                <option value="ssl">SSL</option>
+                                                <option value="tls" selected>TLS</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label class="form-label">From Email</label>
+                                    <input type="email" class="form-control" placeholder="noreply@feemanager.com" />
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label class="form-label">From Name</label>
+                                    <input type="text" class="form-control" placeholder="Fee Manager System" />
+                                </div>
+
+                                <button type="submit" class="btn btn-info">
+                                    <i class="fas fa-envelope"></i> Update Email Settings
+                                </button>
+                                <button type="button" class="btn btn-outline-info ms-2">
+                                    <i class="fas fa-paper-plane"></i> Test Email
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Backup Settings -->
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="fas fa-database"></i> Backup Settings</h5>
+                        </div>
+                        <div class="card-body">
+                            <form>
+                                <div class="form-check mb-3">
+                                    <input class="form-check-input" type="checkbox" id="autoBackup" checked>
+                                    <label class="form-check-label" for="autoBackup">
+                                        Enable Automatic Backups
+                                    </label>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Backup Frequency</label>
+                                    <select class="form-control">
+                                        <option value="hourly">Every Hour</option>
+                                        <option value="daily" selected>Daily</option>
+                                        <option value="weekly">Weekly</option>
+                                        <option value="monthly">Monthly</option>
+                                    </select>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Retention Period (days)</label>
+                                    <input type="number" class="form-control" value="30" min="1" max="365" />
+                                    <small class="form-text text-muted">How long to keep backup files.</small>
+                                </div>
+
+                                <div class="form-group mb-3">
+                                    <label class="form-label">Backup Location</label>
+                                    <select class="form-control">
+                                        <option value="local" selected>Local Storage</option>
+                                        <option value="azure">Azure Blob Storage</option>
+                                        <option value="aws">AWS S3</option>
+                                        <option value="gcp">Google Cloud Storage</option>
+                                    </select>
+                                </div>
+
+                                <button type="submit" class="btn btn-success">
+                                    <i class="fas fa-save"></i> Update Backup Settings
+                                </button>
+                                <button type="button" class="btn btn-outline-success ms-2">
+                                    <i class="fas fa-play"></i> Run Backup Now
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- System Information -->
+            <div class="row">
+                <div class="col-12">
+                    <div class="card">
+                        <div class="card-header bg-dark text-white">
+                            <h5 class="mb-0"><i class="fas fa-info-circle"></i> System Information</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td class="fw-bold">Application Version:</td>
+                                            <td>1.0.0</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="fw-bold">.NET Version:</td>
+                                            <td>9.0</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="fw-bold">Database Version:</td>
+                                            <td>SQL Server 2022</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="fw-bold">Server Time:</td>
+                                            <td>@DateTime.UtcNow.ToString("yyyy-MM-dd HH:mm:ss UTC")</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                                <div class="col-md-6">
+                                    <table class="table table-borderless">
+                                        <tr>
+                                            <td class="fw-bold">Uptime:</td>
+                                            <td>2 days, 15 hours</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="fw-bold">Total Tenants:</td>
+                                            <td>@ViewBag.TotalTenants</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="fw-bold">Active Sessions:</td>
+                                            <td>@ViewBag.ActiveSessions</td>
+                                        </tr>
+                                        <tr>
+                                            <td class="fw-bold">Last Backup:</td>
+                                            <td>@ViewBag.LastBackup</td>
+                                        </tr>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Add any JavaScript for settings page here
+            console.log('System Settings page loaded');
+        });
+    </script>
+}

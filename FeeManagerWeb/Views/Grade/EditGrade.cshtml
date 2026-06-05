@@ -1,0 +1,168 @@
+@model FeeManagerApplication.Grades.DTOs.GradeDTO
+
+@{
+    ViewData["Title"] = "Edit Grade";
+    var levels = ViewBag.Levels as IEnumerable<FeeManagerApplication.Grades.DTOs.LevelDTO>;
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Edit Grade</h2>
+                </div>
+                <div class="card-body">
+                    <form asp-action="EditGrade" method="post">
+                        <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+                        
+                        <input type="hidden" name="id" value="@Model.Id" />
+                        
+                        <div class="form-group mb-3">
+                            <label class="form-label">Level</label>
+                            <select name="levelId" class="form-select">
+                                <option value="">Select a Level</option>
+                                @if (levels != null)
+                                {
+                                    @foreach (var level in levels)
+                                    {
+                                        <option value="@level.Id" selected="@(level.Id == Model.LevelId)">
+                                            @level.LevelName (Level @level.LevelNumber)
+                                        </option>
+                                    }
+                                }
+                            </select>
+                            <span class="text-danger"></span>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label asp-for="GradeNumber" class="form-label">Grade Number</label>
+                            <input asp-for="GradeNumber" type="number" class="form-control" min="1" max="20" />
+                            <span asp-validation-for="GradeNumber" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label asp-for="GradeName" class="form-label">Grade Name</label>
+                            <input asp-for="GradeName" class="form-control" placeholder="e.g., Kindergarten, Grade 1, Form 1" />
+                            <span asp-validation-for="GradeName" class="text-danger"></span>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label asp-for="MaxCapacity" class="form-label">Maximum Capacity</label>
+                            <input asp-for="MaxCapacity" type="number" class="form-control" min="1" max="200" />
+                            <span asp-validation-for="MaxCapacity" class="text-danger"></span>
+                            <div class="form-text">Maximum number of students that can be enrolled in this grade</div>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <div class="form-check">
+                                @if (ViewBag.HasStudentsEnrolled == true && Model.IsActive)
+                                {
+                                    <input asp-for="IsActive" class="form-check-input" type="checkbox" disabled />
+                                    <label asp-for="IsActive" class="form-check-label text-muted">
+                                        Active (Cannot deactivate - students enrolled)
+                                    </label>
+                                    <!-- Hidden field to preserve the active state -->
+                                    <input type="hidden" asp-for="IsActive" value="true" />
+                                }
+                                else
+                                {
+                                    <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                                    <label asp-for="IsActive" class="form-check-label">
+                                        Active
+                                    </label>
+                                }
+                            </div>
+                            <span asp-validation-for="IsActive" class="text-danger"></span>
+                            @if (ViewBag.HasStudentsEnrolled == true && Model.IsActive)
+                            {
+                                <div class="alert alert-warning mt-2 mb-0">
+                                    <i class="fas fa-exclamation-triangle me-1"></i>
+                                    <small><strong>Note:</strong> This grade cannot be deactivated because there are students currently enrolled. Please move or remove the students first.</small>
+                                </div>
+                            }
+                        </div>
+                        
+                        <div class="form-group mt-4">
+                            <button type="submit" class="btn btn-primary">
+                                <i class="fas fa-save"></i> Save Changes
+                            </button>
+                            <a asp-action="Index" class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Cancel
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Current Grade Information</h5>
+                </div>
+                <div class="card-body">
+                    <dl class="row">
+                        <dt class="col-sm-4">Level:</dt>
+                        <dd class="col-sm-8">@(Model.LevelName ?? "Not specified")</dd>
+                        
+                        <dt class="col-sm-4">Grade Number:</dt>
+                        <dd class="col-sm-8">@Model.GradeNumber</dd>
+                        
+                        <dt class="col-sm-4">Grade Name:</dt>
+                        <dd class="col-sm-8">@Model.GradeName</dd>
+                        
+                        <dt class="col-sm-4">Max Capacity:</dt>
+                        <dd class="col-sm-8">
+                            <span class="badge bg-info">@Model.MaxCapacity students</span>
+                        </dd>
+                        
+                        <dt class="col-sm-4">Current Enrolled:</dt>
+                        <dd class="col-sm-8">
+                            @{
+                                var enrolledCount = ViewBag.CurrentEnrolledCount as int? ?? 0;
+                                var capacityUsed = Model.MaxCapacity > 0 ? (enrolledCount * 100.0 / Model.MaxCapacity) : 0;
+                                var badgeClass = capacityUsed >= 100 ? "bg-danger" : capacityUsed >= 80 ? "bg-warning" : "bg-success";
+                            }
+                            <span class="badge @badgeClass">@enrolledCount students</span>
+                            <small class="text-muted">(@capacityUsed.ToString("F1")% capacity)</small>
+                        </dd>
+                        
+                        <dt class="col-sm-4">Status:</dt>
+                        <dd class="col-sm-8">
+                            @if (Model.IsActive)
+                            {
+                                <span class="badge bg-success">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-secondary">Inactive</span>
+                            }
+                        </dd>
+                    </dl>
+                    
+                    <hr>
+                    
+                    <h6>Important Notes:</h6>
+                    <ul class="text-muted">
+                        <li>Grade numbers should be unique within each level</li>
+                        <li>Changing the level will move this grade to a different level</li>
+                        @if (ViewBag.HasStudentsEnrolled == true)
+                        {
+                            <li class="text-warning"><strong>This grade has students enrolled and cannot be deactivated or deleted</strong></li>
+                        }
+                        else
+                        {
+                            <li>Deactivating a grade will hide it from new assignments</li>
+                        }
+                        <li>Grade names should be descriptive and clear</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{await Html.RenderPartialAsync("_ValidationScriptsPartial");}
+}

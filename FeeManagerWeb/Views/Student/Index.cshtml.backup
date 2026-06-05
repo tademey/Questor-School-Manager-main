@@ -1,0 +1,1456 @@
+@model FeeManagerApplication.Students.DTOs.StudentListDTO
+@{
+    ViewData["Title"] = "Student Management";
+    var grades = ViewBag.Grades as IEnumerable<SelectListItem>;
+    var levels = ViewBag.Levels as IEnumerable<SelectListItem>;
+    var selectedGradeId = ViewBag.SelectedGradeId as long?;
+    var selectedLevelId = ViewBag.SelectedLevelId as long?;
+    var searchText = ViewBag.SearchText as string;
+    var sortBy = ViewBag.SortBy as string;
+    var sortDesc = ViewBag.SortDesc as bool?;
+    var currentPage = ViewBag.CurrentPage as int? ?? 1;
+    var isInactiveView = ViewBag.IsInactiveView as bool? ?? false;
+}
+
+@* Centralized permission flags *@
+@{
+    bool canCreate = User.IsInRole("Administrator") || User.IsInRole("TenantAdmin") || User.IsInRole("Manager") || User.IsInRole("Accountant");
+    bool canEdit = canCreate; // Same set for now
+    bool canDeactivate = canCreate; // Can deactivate if can create
+    bool canDelete = User.IsInRole("Administrator") || User.IsInRole("TenantAdmin") || User.IsInRole("Manager");
+}
+
+<div class="student-management-container">
+    <!-- Header Section -->
+    <section class="student-header-section">
+        <div class="container">
+            <div class="row">
+                <div class="col-12">
+                    <div class="page-header-modern">
+                        <h1 class="page-title-modern">
+                            <i class="fas fa-users me-3"></i>
+                            @(isInactiveView ? "Inactive Students" : "Student Management")
+                        </h1>
+                        <p class="page-subtitle-modern">Manage and track all student information</p>
+                        <div class="header-actions">
+                            <a asp-action="Index" class="header-tab-btn @(!isInactiveView ? "active" : "")">
+                                <i class="fas fa-user-check"></i> Active Students
+                            </a>
+                            <a asp-action="Inactive" class="header-tab-btn @(isInactiveView ? "active" : "")">
+                                <i class="fas fa-user-times"></i> Inactive Students
+                            </a>
+                            @if (canCreate)
+                            {
+                                <a href="@Url.Action("Create")" class="btn-add-new">
+                                    <i class="fas fa-plus-circle"></i> Add New Student
+                                </a>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Main Content Section -->
+    <section class="student-content-section">
+        <div class="container">
+            @if (ViewBag.SuccessMessage != null)
+            {
+                <div class="alert alert-success alert-dismissible fade show modern-alert" role="alert">
+                    <i class="fas fa-check-circle me-2"></i>@ViewBag.SuccessMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            
+            @if (ViewBag.ErrorMessage != null)
+            {
+                <div class="alert alert-danger alert-dismissible fade show modern-alert" role="alert">
+                    <i class="fas fa-exclamation-circle me-2"></i>@ViewBag.ErrorMessage
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            }
+            
+            <!-- Statistics Cards -->
+            <div class="row mb-4">
+                <div class="col-lg-4 col-md-6 col-sm-6 mb-3">
+                    <div class="stat-card-modern primary">
+                        <div class="stat-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 class="stat-number">@Model.TotalCount</h3>
+                            <p class="stat-label">Total @(isInactiveView ? "Inactive" : "Active") Students</p>
+                        </div>
+                    </div>
+                </div>
+                @if (!isInactiveView)
+                {
+                    <div class="col-lg-4 col-md-6 col-sm-6 mb-3">
+                        <div class="stat-card-modern success">
+                            <div class="stat-icon">
+                                <i class="fas fa-user-check"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 class="stat-number">@Model.ActiveCount</h3>
+                                <p class="stat-label">Active Students</p>
+                            </div>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <div class="col-lg-4 col-md-6 col-sm-6 mb-3">
+                        <div class="stat-card-modern warning">
+                            <div class="stat-icon">
+                                <i class="fas fa-user-minus"></i>
+                            </div>
+                            <div class="stat-info">
+                                <h3 class="stat-number">@Model.InactiveCount</h3>
+                                <p class="stat-label">Inactive Students</p>
+                            </div>
+                        </div>
+                    </div>
+                }
+                <div class="col-lg-4 col-md-6 col-sm-6 mb-3">
+                    <div class="stat-card-modern info">
+                        <div class="stat-icon">
+                            <i class="fas fa-birthday-cake"></i>
+                        </div>
+                        <div class="stat-info">
+                            <h3 class="stat-number">@(Model.Students.Any() ? Model.Students.Average(s => s.Age).ToString("F0") : "0")</h3>
+                            <p class="stat-label">Average Age</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter and Search Card -->
+            <div class="filter-card-modern mb-4">
+                <div class="filter-header">
+                    <h5 class="mb-0"><i class="fas fa-filter me-2"></i>Search & Filter</h5>
+                </div>
+                <form method="get" action="@(isInactiveView ? Url.Action("Inactive") : Url.Action("Index"))" id="filterForm">
+                    <input type="hidden" name="page" id="pageInput" value="@currentPage">
+                    <input type="hidden" name="sortBy" id="sortByInput" value="@sortBy">
+                    <input type="hidden" name="sortDesc" id="sortDescInput" value="@(sortDesc == true ? "true" : "false")">
+                    <div class="row g-3">
+                        <div class="col-lg-4 col-md-6">
+                            <label for="searchText" class="form-label-modern">
+                                <i class="fas fa-search me-1"></i>Search
+                            </label>
+                            <input type="text" name="searchText" id="searchText" class="form-control-modern" 
+                                   value="@searchText" placeholder="Name or student number...">
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <label for="levelId" class="form-label-modern">
+                                <i class="fas fa-layer-group me-1"></i>Level
+                            </label>
+                            <select name="levelId" id="levelId" class="form-select-modern">
+                                <option value="">All Levels</option>
+                                @if (levels != null)
+                                {
+                                    @foreach (var level in levels)
+                                    {
+                                        <option value="@level.Value" selected="@(level.Value == selectedLevelId.ToString())">
+                                            @level.Text
+                                        </option>
+                                    }
+                                }
+                            </select>
+                        </div>
+                        @if (!isInactiveView)
+                        {
+                            <div class="col-lg-3 col-md-6">
+                                <label for="gradeId" class="form-label-modern">
+                                    <i class="fas fa-graduation-cap me-1"></i>Grade
+                                </label>
+                                <select name="gradeId" id="gradeId" class="form-select-modern">
+                                    <option value="">All Grades</option>
+                                    @if (grades != null)
+                                    {
+                                        @foreach (var grade in grades)
+                                        {
+                                            <option value="@grade.Value" selected="@(grade.Value == selectedGradeId.ToString())">
+                                                @grade.Text
+                                            </option>
+                                        }
+                                    }
+                                </select>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="col-lg-3 col-md-6">
+                                <label for="inactiveReason" class="form-label-modern">
+                                    <i class="fas fa-info-circle me-1"></i>Inactive Status
+                                </label>
+                                <select name="inactiveReason" id="inactiveReason" class="form-select-modern">
+                                    <option value="">All Statuses</option>
+                                    <option value="0">Transferred</option>
+                                    <option value="1">Graduated</option>
+                                    <option value="2">Expelled</option>
+                                    <option value="3">Withdrawn</option>
+                                    <option value="4">Suspended</option>
+                                    <option value="5">Other</option>
+                                </select>
+                            </div>
+                        }
+                        <div class="col-lg-2 col-md-6">
+                            <label class="form-label-modern">&nbsp;</label>
+                            <div class="d-flex gap-2">
+                                <button type="submit" class="btn-modern btn-primary flex-fill">
+                                    <i class="fas fa-search"></i> Search
+                                </button>
+                                <a href="@(isInactiveView ? Url.Action("Inactive") : Url.Action("Index"))" class="btn-modern btn-outline">
+                                    <i class="fas fa-times"></i>
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Students List -->
+            @if (Model.Students.Any())
+            {
+                <div class="students-list-header mb-3">
+                    <h5 class="mb-2">
+                        <i class="fas fa-list me-2"></i>Student List
+                        @if (!string.IsNullOrWhiteSpace(Model.FilterGradeName))
+                        {
+                            <span class="badge-modern badge-primary">@Model.FilterGradeName</span>
+                        }
+                        @if (!string.IsNullOrWhiteSpace(Model.FilterLevelName))
+                        {
+                            <span class="badge-modern badge-info">@Model.FilterLevelName</span>
+                        }
+                    </h5>
+                    <p class="text-muted small mb-0">
+                        Showing @((Model.CurrentPage - 1) * Model.PageSize + 1) to 
+                        @(Math.Min(Model.CurrentPage * Model.PageSize, Model.TotalCount)) 
+                        of @Model.TotalCount students
+                    </p>
+                </div>
+
+                <!-- Desktop Table View (Hidden on Mobile) -->
+                <div class="desktop-table-view">
+                    <div class="table-card-modern">
+                        <div class="table-responsive">
+                            <table class="table-modern" id="studentsTable">
+                                <thead>
+                                    <tr>
+                                        <th class="sortable" data-sort="StudentNumber">
+                                            Student #
+                                            <i class="fas fa-sort sort-icon @(sortBy == "StudentNumber" ? (sortDesc == true ? "fa-sort-down active" : "fa-sort-up active") : "")"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="AdmissionNumber">
+                                            Admission #
+                                            <i class="fas fa-sort sort-icon @(sortBy == "AdmissionNumber" ? (sortDesc == true ? "fa-sort-down active" : "fa-sort-up active") : "")"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="LastName">
+                                            Full Name
+                                            <i class="fas fa-sort sort-icon @(sortBy == "LastName" ? (sortDesc == true ? "fa-sort-down active" : "fa-sort-up active") : "")"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="Sex">
+                                            Sex
+                                            <i class="fas fa-sort sort-icon @(sortBy == "Sex" ? (sortDesc == true ? "fa-sort-down active" : "fa-sort-up active") : "")"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="DateOfBirth">
+                                            Age / DOB
+                                            <i class="fas fa-sort sort-icon @(sortBy == "DateOfBirth" ? (sortDesc == true ? "fa-sort-down active" : "fa-sort-up active") : "")"></i>
+                                        </th>
+                                        <th class="sortable" data-sort="Grade">
+                                            Grade
+                                            <i class="fas fa-sort sort-icon @(sortBy == "Grade" ? (sortDesc == true ? "fa-sort-down active" : "fa-sort-up active") : "")"></i>
+                                        </th>
+                                        <th>Level</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var student in Model.Students)
+                                    {
+                                        <tr class="@(student.IsActive ? "" : "inactive-row")">
+                                            <td>
+                                                <strong class="text-primary">@student.StudentNumber</strong>
+                                            </td>
+                                            <td>@student.AdmissionNumber</td>
+                                            <td>
+                                                <strong>@student.FullName</strong>
+                                            </td>
+                                            <td>@student.Sex</td>
+                                            <td>
+                                                <span class="age-badge">@student.Age yrs</span>
+                                                <small class="d-block text-muted">@student.DateOfBirth.ToString("MMM dd, yyyy")</small>
+                                            </td>
+                                            <td>@student.GradeName</td>
+                                            <td>@student.LevelName</td>
+                                            <td>
+                                                @if (student.IsActive)
+                                                {
+                                                    <span class="badge-modern badge-success">
+                                                        <i class="fas fa-check-circle"></i> Active
+                                                    </span>
+                                                }
+                                                else
+                                                {
+                                                    <span class="badge-modern badge-secondary">
+                                                        <i class="fas fa-times-circle"></i> @student.InactiveReasonText
+                                                    </span>
+                                                    @if (student.InactiveDate.HasValue)
+                                                    {
+                                                        <small class="d-block text-muted">Since: @student.InactiveDate.Value.ToString("MMM dd, yyyy")</small>
+                                                    }
+                                                }
+                                            </td>
+                                            <td>
+                                                <div class="action-buttons-desktop">
+                                                    <a asp-action="Details" asp-route-id="@student.ID" 
+                                                       class="btn-icon btn-primary" title="View Details">
+                                                        <i class="fas fa-eye"></i>
+                                                    </a>
+                                                    @if (canEdit)
+                                                    {
+                                                        <a asp-action="Edit" asp-route-id="@student.ID" 
+                                                           class="btn-icon btn-info" title="Edit">
+                                                            <i class="fas fa-edit"></i>
+                                                        </a>
+                                                    }
+                                                    <a href="@Url.Action("StudentSummary", "StudentServiceSubscription", new { studentId = student.ID })" 
+                                                       class="btn-icon btn-success" title="Services">
+                                                        <i class="fas fa-cogs"></i>
+                                                    </a>
+                                                    @if (canDeactivate)
+                                                    {
+                                                        @if (student.IsActive)
+                                                        {
+                                                            <a href="@Url.Action("DeactivateStudent", new { id = student.ID })" 
+                                                               class="btn-icon btn-warning" title="Deactivate">
+                                                                <i class="fas fa-user-times"></i>
+                                                            </a>
+                                                        }
+                                                        else
+                                                        {
+                                                            <form asp-action="ActivateStudent" asp-route-id="@student.ID" 
+                                                                  method="post" style="display:inline;">
+                                                                <button type="submit" class="btn-icon btn-success" 
+                                                                        title="Activate" 
+                                                                        onclick="return confirm('Are you sure you want to activate this student?')">
+                                                                    <i class="fas fa-user-check"></i>
+                                                                </button>
+                                                            </form>
+                                                        }
+                                                    }
+                                                    @if (canDelete)
+                                                    {
+                                                        <a asp-action="Delete" asp-route-id="@student.ID" 
+                                                           class="btn-icon btn-danger" title="Delete"
+                                                           onclick="return confirm('Are you sure you want to delete this student?')">
+                                                            <i class="fas fa-trash"></i>
+                                                        </a>
+                                                    }
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mobile Card View (Hidden on Desktop) -->
+                <div class="mobile-card-view">
+                    <div class="row row-cols-1 g-3">
+                        @foreach (var student in Model.Students)
+                        {
+                            <div class="col">
+                                <div class="student-card-modern @(student.IsActive ? "" : "inactive")">
+                                    <div class="student-card-header">
+                                        <div class="student-avatar">
+                                            <i class="fas fa-user-circle"></i>
+                                        </div>
+                                        <div class="student-basic-info">
+                                            <h6 class="student-name">@student.FullName</h6>
+                                            <p class="student-number">#@student.StudentNumber</p>
+                                        </div>
+                                        <div class="student-status">
+                                            @if (student.IsActive)
+                                            {
+                                                <span class="badge-modern badge-success">
+                                                    <i class="fas fa-check-circle"></i> Active
+                                                </span>
+                                            }
+                                            else
+                                            {
+                                                <span class="badge-modern badge-secondary">
+                                                    <i class="fas fa-times-circle"></i> @student.InactiveReasonText
+                                                </span>
+                                            }
+                                        </div>
+                                    </div>
+                                    
+                                    <div class="student-card-body">
+                                        <div class="student-info-grid">
+                                            <div class="info-item">
+                                                <i class="fas fa-id-card text-primary"></i>
+                                                <span>@student.AdmissionNumber</span>
+                                            </div>
+                                            <div class="info-item">
+                                                <i class="fas fa-venus-mars text-info"></i>
+                                                <span>@student.Sex</span>
+                                            </div>
+                                            <div class="info-item">
+                                                <i class="fas fa-birthday-cake text-warning"></i>
+                                                <span>@student.Age years</span>
+                                            </div>
+                                            <div class="info-item">
+                                                <i class="fas fa-graduation-cap text-success"></i>
+                                                <span>@student.GradeName</span>
+                                            </div>
+                                            <div class="info-item">
+                                                <i class="fas fa-layer-group text-danger"></i>
+                                                <span>@student.LevelName</span>
+                                            </div>
+                                            <div class="info-item">
+                                                <i class="fas fa-calendar text-secondary"></i>
+                                                <span>@student.DateOfBirth.ToString("MMM dd, yyyy")</span>
+                                            </div>
+                                        </div>
+
+                                        @if (!student.IsActive && (!string.IsNullOrWhiteSpace(student.InactiveNotes) || student.InactiveDate.HasValue))
+                                        {
+                                            <div class="inactive-info">
+                                                @if (student.InactiveDate.HasValue)
+                                                {
+                                                    <small><i class="fas fa-calendar-times me-1"></i>Inactive Since: @student.InactiveDate.Value.ToString("MMM dd, yyyy")</small>
+                                                }
+                                                @if (!string.IsNullOrWhiteSpace(student.InactiveNotes))
+                                                {
+                                                    <small class="d-block mt-1" title="@student.InactiveNotes">
+                                                        <i class="fas fa-info-circle me-1"></i>@(student.InactiveNotes.Length > 50 ? student.InactiveNotes.Substring(0, 50) + "..." : student.InactiveNotes)
+                                                    </small>
+                                                }
+                                            </div>
+                                        }
+                                    </div>
+
+                                    <div class="student-card-footer">
+                                        <a asp-action="Details" asp-route-id="@student.ID" 
+                                           class="btn-action-card btn-primary" title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        @if (canEdit)
+                                        {
+                                            <a asp-action="Edit" asp-route-id="@student.ID" 
+                                               class="btn-action-card btn-info" title="Edit">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        }
+                                        <a href="@Url.Action("StudentSummary", "StudentServiceSubscription", new { studentId = student.ID })" 
+                                           class="btn-action-card btn-success" title="Services">
+                                            <i class="fas fa-cogs"></i>
+                                        </a>
+                                        @if (canDeactivate)
+                                        {
+                                            @if (student.IsActive)
+                                            {
+                                                <a href="@Url.Action("DeactivateStudent", new { id = student.ID })" 
+                                                   class="btn-action-card btn-warning" title="Deactivate">
+                                                    <i class="fas fa-user-times"></i>
+                                                </a>
+                                            }
+                                            else
+                                            {
+                                                <form asp-action="ActivateStudent" asp-route-id="@student.ID" 
+                                                      method="post" style="display:inline;">
+                                                    <button type="submit" class="btn-action-card btn-success" 
+                                                            title="Activate" 
+                                                            onclick="return confirm('Are you sure you want to activate this student?')">
+                                                        <i class="fas fa-user-check"></i>
+                                                    </button>
+                                                </form>
+                                            }
+                                        }
+                                        @if (canDelete)
+                                        {
+                                            <a asp-action="Delete" asp-route-id="@student.ID" 
+                                               class="btn-action-card btn-danger" title="Delete"
+                                               onclick="return confirm('Are you sure you want to delete this student?')">
+                                                <i class="fas fa-trash"></i>
+                                            </a>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Pagination Controls -->
+                @if (Model.TotalPages > 1)
+                {
+                    <nav aria-label="Student list pagination" class="mt-4">
+                        <ul class="pagination-modern justify-content-center">
+                            <!-- Previous Page -->
+                            @if (Model.HasPreviousPage)
+                            {
+                                <li class="page-item-modern">
+                                    <a class="page-link-modern" href="javascript:void(0)" 
+                                       onclick="submitPageForm(@(Model.CurrentPage - 1))">
+                                        <i class="fas fa-chevron-left"></i> Previous
+                                    </a>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="page-item-modern disabled">
+                                    <span class="page-link-modern">
+                                        <i class="fas fa-chevron-left"></i> Previous
+                                    </span>
+                                </li>
+                            }
+
+                            <!-- Page Numbers -->
+                            @{
+                                int startPage = Math.Max(1, Model.CurrentPage - 2);
+                                int endPage = Math.Min(Model.TotalPages, Model.CurrentPage + 2);
+                            }
+
+                            @if (startPage > 1)
+                            {
+                                <li class="page-item-modern">
+                                    <a class="page-link-modern" href="javascript:void(0)" onclick="submitPageForm(1)">1</a>
+                                </li>
+                                @if (startPage > 2)
+                                {
+                                    <li class="page-item-modern disabled">
+                                        <span class="page-link-modern">...</span>
+                                    </li>
+                                }
+                            }
+
+                            @for (int i = startPage; i <= endPage; i++)
+                            {
+                                @if (i == Model.CurrentPage)
+                                {
+                                    <li class="page-item-modern active">
+                                        <span class="page-link-modern">@i</span>
+                                    </li>
+                                }
+                                else
+                                {
+                                    <li class="page-item-modern">
+                                        <a class="page-link-modern" href="javascript:void(0)" onclick="submitPageForm(@i)">@i</a>
+                                    </li>
+                                }
+                            }
+
+                            @if (endPage < Model.TotalPages)
+                            {
+                                @if (endPage < Model.TotalPages - 1)
+                                {
+                                    <li class="page-item-modern disabled">
+                                        <span class="page-link-modern">...</span>
+                                    </li>
+                                }
+                                <li class="page-item-modern">
+                                    <a class="page-link-modern" href="javascript:void(0)" onclick="submitPageForm(@Model.TotalPages)">@Model.TotalPages</a>
+                                </li>
+                            }
+
+                            <!-- Next Page -->
+                            @if (Model.HasNextPage)
+                            {
+                                <li class="page-item-modern">
+                                    <a class="page-link-modern" href="javascript:void(0)" 
+                                       onclick="submitPageForm(@(Model.CurrentPage + 1))">
+                                        Next <i class="fas fa-chevron-right"></i>
+                                    </a>
+                                </li>
+                            }
+                            else
+                            {
+                                <li class="page-item-modern disabled">
+                                    <span class="page-link-modern">
+                                        Next <i class="fas fa-chevron-right"></i>
+                                    </span>
+                                </li>
+                            }
+                        </ul>
+                    </nav>
+                }
+            }
+            else
+            {
+                <div class="no-students-card">
+                    <div class="no-students-icon">
+                        <i class="fas fa-user-slash"></i>
+                    </div>
+                    <h4>No Students Found</h4>
+                    @if (selectedGradeId.HasValue || selectedLevelId.HasValue || !string.IsNullOrWhiteSpace(searchText))
+                    {
+                        <p>No students match your current filters. Try adjusting your search criteria.</p>
+                        <div class="d-flex gap-2 justify-content-center mt-3">
+                            <a asp-action="Index" class="btn-modern btn-outline">Clear Filters</a>
+                            @if (canCreate)
+                            {
+                                <a asp-action="Create" class="btn-modern btn-primary">Add New Student</a>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p>Start by adding your first student to the system.</p>
+                        @if (canCreate)
+                        {
+                            <a asp-action="Create" class="btn-modern btn-primary mt-3">
+                                <i class="fas fa-plus-circle me-2"></i>Add New Student
+                            </a>
+                        }
+                    }
+                </div>
+            }
+        </div>
+    </section>
+</div>
+
+<style>
+    /* Modern Color Variables */
+    :root {
+        --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        --primary-color: #667eea;
+        --success-color: #10b981;
+        --warning-color: #f59e0b;
+        --danger-color: #ef4444;
+        --info-color: #06b6d4;
+        --gray-50: #f9fafb;
+        --gray-100: #f3f4f6;
+        --gray-200: #e5e7eb;
+        --gray-300: #d1d5db;
+        --gray-600: #4b5563;
+        --gray-700: #374151;
+        --gray-800: #1f2937;
+        --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+        --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1);
+        --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1);
+        --border-radius: 12px;
+    }
+
+    /* Container */
+    .student-management-container {
+        background-color: var(--gray-50);
+        min-height: 100vh;
+    }
+
+    /* Header Section */
+    .student-header-section {
+        background: var(--primary-gradient);
+        color: white;
+        padding: 30px 0;
+        margin-bottom: 30px;
+        box-shadow: var(--shadow-md);
+    }
+
+    .page-header-modern {
+        text-align: center;
+    }
+
+    .page-title-modern {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .page-subtitle-modern {
+        font-size: 1.1rem;
+        opacity: 0.9;
+        margin-bottom: 20px;
+    }
+
+    .header-actions {
+        display: flex;
+        gap: 10px;
+        justify-content: center;
+        flex-wrap: wrap;
+        margin-top: 20px;
+    }
+
+    .header-tab-btn {
+        background: rgba(255, 255, 255, 0.2);
+        color: white;
+        padding: 10px 20px;
+        border-radius: 25px;
+        text-decoration: none;
+        font-weight: 600;
+        transition: all 0.3s;
+        border: 2px solid transparent;
+    }
+
+    .header-tab-btn:hover {
+        background: rgba(255, 255, 255, 0.3);
+        color: white;
+    }
+
+    .header-tab-btn.active {
+        background: white;
+        color: var(--primary-color);
+        border-color: white;
+    }
+
+    .btn-add-new {
+        background: white;
+        color: var(--primary-color);
+        padding: 10px 20px;
+        border-radius: 25px;
+        text-decoration: none;
+        font-weight: 600;
+        box-shadow: var(--shadow-md);
+        transition: all 0.3s;
+        border: 2px solid white;
+    }
+
+    .btn-add-new:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-lg);
+        color: var(--primary-color);
+    }
+
+    /* Content Section */
+    .student-content-section {
+        padding: 0 0 40px 0;
+    }
+
+    .modern-alert {
+        border-radius: var(--border-radius);
+        border: none;
+        box-shadow: var(--shadow-sm);
+    }
+
+    /* Statistics Cards */
+    .stat-card-modern {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 20px;
+        box-shadow: var(--shadow-md);
+        display: flex;
+        align-items: center;
+        gap: 15px;
+        transition: all 0.3s;
+        border-left: 4px solid;
+    }
+
+    .stat-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-lg);
+    }
+
+    .stat-card-modern.primary {
+        border-left-color: var(--primary-color);
+    }
+
+    .stat-card-modern.success {
+        border-left-color: var(--success-color);
+    }
+
+    .stat-card-modern.warning {
+        border-left-color: var(--warning-color);
+    }
+
+    .stat-card-modern.info {
+        border-left-color: var(--info-color);
+    }
+
+    .stat-icon {
+        font-size: 2.5rem;
+        opacity: 0.3;
+    }
+
+    .stat-card-modern.primary .stat-icon {
+        color: var(--primary-color);
+    }
+
+    .stat-card-modern.success .stat-icon {
+        color: var(--success-color);
+    }
+
+    .stat-card-modern.warning .stat-icon {
+        color: var(--warning-color);
+    }
+
+    .stat-card-modern.info .stat-icon {
+        color: var(--info-color);
+    }
+
+    .stat-info {
+        flex: 1;
+    }
+
+    .stat-number {
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--gray-800);
+        margin: 0;
+    }
+
+    .stat-label {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+        margin: 0;
+    }
+
+    /* Filter Card */
+    .filter-card-modern {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 20px;
+        box-shadow: var(--shadow-md);
+    }
+
+    .filter-header {
+        margin-bottom: 15px;
+        padding-bottom: 10px;
+        border-bottom: 2px solid var(--gray-200);
+    }
+
+    .form-label-modern {
+        font-weight: 600;
+        font-size: 0.875rem;
+        color: var(--gray-700);
+        margin-bottom: 6px;
+    }
+
+    .form-control-modern,
+    .form-select-modern {
+        border-radius: 8px;
+        border: 1px solid var(--gray-300);
+        padding: 10px 15px;
+        transition: all 0.3s;
+    }
+
+    .form-control-modern:focus,
+    .form-select-modern:focus {
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        outline: none;
+    }
+
+    .btn-modern {
+        padding: 10px 20px;
+        border-radius: 8px;
+        font-weight: 600;
+        border: none;
+        transition: all 0.3s;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+
+    .btn-modern.btn-primary {
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .btn-modern.btn-primary:hover {
+        background: #5568d3;
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-md);
+    }
+
+    .btn-modern.btn-outline {
+        background: white;
+        color: var(--gray-700);
+        border: 1px solid var(--gray-300);
+    }
+
+    .btn-modern.btn-outline:hover {
+        background: var(--gray-100);
+    }
+
+    /* Students List */
+    .students-list-header {
+        margin-bottom: 15px;
+    }
+
+    .badge-modern {
+        padding: 6px 12px;
+        border-radius: 20px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .badge-modern.badge-primary {
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .badge-modern.badge-info {
+        background: var(--info-color);
+        color: white;
+    }
+
+    .badge-modern.badge-success {
+        background: var(--success-color);
+        color: white;
+    }
+
+    .badge-modern.badge-secondary {
+        background: var(--gray-600);
+        color: white;
+    }
+
+    /* Desktop Table View - Default visible */
+    .desktop-table-view {
+        display: block;
+    }
+
+    /* Mobile Card View - Default hidden */
+    .mobile-card-view {
+        display: none;
+    }
+
+    /* Table Styles */
+    .table-card-modern {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow-md);
+        overflow: hidden;
+    }
+
+    .table-modern {
+        width: 100%;
+        margin: 0;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+
+    .table-modern thead {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+    }
+
+    .table-modern thead th {
+        padding: 15px 12px;
+        font-weight: 600;
+        font-size: 0.875rem;
+        text-align: left;
+        border: none;
+        white-space: nowrap;
+        user-select: none;
+    }
+
+    .table-modern thead th.sortable {
+        cursor: pointer;
+        transition: background 0.2s;
+        position: relative;
+        padding-right: 30px;
+    }
+
+    .table-modern thead th.sortable:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+
+    .sort-icon {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        opacity: 0.3;
+        font-size: 0.75rem;
+    }
+
+    .sort-icon.active {
+        opacity: 1;
+    }
+
+    .table-modern tbody tr {
+        border-bottom: 1px solid var(--gray-200);
+        transition: all 0.2s;
+    }
+
+    .table-modern tbody tr:hover {
+        background: var(--gray-50);
+    }
+
+    .table-modern tbody tr.inactive-row {
+        opacity: 0.7;
+        background: var(--gray-100);
+    }
+
+    .table-modern tbody td {
+        padding: 12px;
+        font-size: 0.875rem;
+        vertical-align: middle;
+    }
+
+    .table-modern tbody tr:last-child {
+        border-bottom: none;
+    }
+
+    .age-badge {
+        display: inline-block;
+        background: var(--info-color);
+        color: white;
+        padding: 4px 8px;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .action-buttons-desktop {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+    }
+
+    .btn-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        border: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        cursor: pointer;
+        font-size: 0.875rem;
+        text-decoration: none;
+        background: white;
+    }
+
+    .btn-icon:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .btn-icon.btn-primary {
+        color: var(--primary-color);
+        border: 1px solid var(--primary-color);
+    }
+
+    .btn-icon.btn-primary:hover {
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .btn-icon.btn-info {
+        color: var(--info-color);
+        border: 1px solid var(--info-color);
+    }
+
+    .btn-icon.btn-info:hover {
+        background: var(--info-color);
+        color: white;
+    }
+
+    .btn-icon.btn-success {
+        color: var(--success-color);
+        border: 1px solid var(--success-color);
+    }
+
+    .btn-icon.btn-success:hover {
+        background: var(--success-color);
+        color: white;
+    }
+
+    .btn-icon.btn-warning {
+        color: var(--warning-color);
+        border: 1px solid var(--warning-color);
+    }
+
+    .btn-icon.btn-warning:hover {
+        background: var(--warning-color);
+        color: white;
+    }
+
+    .btn-icon.btn-danger {
+        color: var(--danger-color);
+        border: 1px solid var(--danger-color);
+    }
+
+    .btn-icon.btn-danger:hover {
+        background: var(--danger-color);
+        color: white;
+    }
+
+    /* Student Cards */
+    .student-card-modern {
+        background: white;
+        border-radius: var(--border-radius);
+        box-shadow: var(--shadow-md);
+        transition: all 0.3s;
+        overflow: hidden;
+        border-left: 4px solid var(--primary-color);
+    }
+
+    .student-card-modern.inactive {
+        border-left-color: var(--gray-600);
+        opacity: 0.85;
+    }
+
+    .student-card-modern:hover {
+        transform: translateY(-5px);
+        box-shadow: var(--shadow-lg);
+    }
+
+    .student-card-header {
+        padding: 15px;
+        background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .student-avatar {
+        font-size: 2.5rem;
+        color: var(--primary-color);
+    }
+
+    .student-card-modern.inactive .student-avatar {
+        color: var(--gray-600);
+    }
+
+    .student-basic-info {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .student-name {
+        font-size: 1rem;
+        font-weight: 700;
+        color: var(--gray-800);
+        margin: 0;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .student-number {
+        font-size: 0.875rem;
+        color: var(--gray-600);
+        margin: 0;
+    }
+
+    .student-status {
+        flex-shrink: 0;
+    }
+
+    .student-card-body {
+        padding: 15px;
+    }
+
+    .student-info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+    }
+
+    .info-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 0.875rem;
+        color: var(--gray-700);
+    }
+
+    .info-item i {
+        font-size: 1rem;
+    }
+
+    .inactive-info {
+        margin-top: 12px;
+        padding-top: 12px;
+        border-top: 1px solid var(--gray-200);
+        font-size: 0.813rem;
+        color: var(--gray-600);
+    }
+
+    .student-card-footer {
+        padding: 12px 15px;
+        background: var(--gray-50);
+        display: flex;
+        justify-content: space-around;
+        gap: 6px;
+        border-top: 1px solid var(--gray-200);
+    }
+
+    .btn-action-card {
+        flex: 1;
+        padding: 8px;
+        border-radius: 6px;
+        border: none;
+        background: white;
+        color: var(--gray-700);
+        text-decoration: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.2s;
+        cursor: pointer;
+        font-size: 1rem;
+    }
+
+    .btn-action-card:hover {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .btn-action-card.btn-primary {
+        color: var(--primary-color);
+    }
+
+    .btn-action-card.btn-primary:hover {
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .btn-action-card.btn-info {
+        color: var(--info-color);
+    }
+
+    .btn-action-card.btn-info:hover {
+        background: var(--info-color);
+        color: white;
+    }
+
+    .btn-action-card.btn-success {
+        color: var(--success-color);
+    }
+
+    .btn-action-card.btn-success:hover {
+        background: var(--success-color);
+        color: white;
+    }
+
+    .btn-action-card.btn-warning {
+        color: var(--warning-color);
+    }
+
+    .btn-action-card.btn-warning:hover {
+        background: var(--warning-color);
+        color: white;
+    }
+
+    .btn-action-card.btn-danger {
+        color: var(--danger-color);
+    }
+
+    .btn-action-card.btn-danger:hover {
+        background: var(--danger-color);
+        color: white;
+    }
+
+    /* Pagination */
+    .pagination-modern {
+        display: flex;
+        gap: 8px;
+        list-style: none;
+        padding: 0;
+        margin: 0;
+    }
+
+    .page-item-modern {
+        display: inline-block;
+    }
+
+    .page-link-modern {
+        padding: 8px 15px;
+        border-radius: 8px;
+        background: white;
+        color: var(--gray-700);
+        text-decoration: none;
+        border: 1px solid var(--gray-300);
+        transition: all 0.2s;
+        display: inline-block;
+    }
+
+    .page-link-modern:hover {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+
+    .page-item-modern.active .page-link-modern {
+        background: var(--primary-color);
+        color: white;
+        border-color: var(--primary-color);
+    }
+
+    .page-item-modern.disabled .page-link-modern {
+        background: var(--gray-200);
+        color: var(--gray-600);
+        cursor: not-allowed;
+        opacity: 0.6;
+    }
+
+    /* No Students Card */
+    .no-students-card {
+        background: white;
+        border-radius: var(--border-radius);
+        padding: 60px 30px;
+        text-align: center;
+        box-shadow: var(--shadow-md);
+    }
+
+    .no-students-icon {
+        font-size: 4rem;
+        color: var(--gray-300);
+        margin-bottom: 20px;
+    }
+
+    .no-students-card h4 {
+        color: var(--gray-800);
+        margin-bottom: 10px;
+    }
+
+    .no-students-card p {
+        color: var(--gray-600);
+        margin-bottom: 20px;
+    }
+
+    /* Mobile Responsive - Switch to Card View on Small Screens */
+    @@media (max-width: 768px) {
+        /* Hide desktop table view on mobile */
+        .desktop-table-view {
+            display: none;
+        }
+
+        /* Show mobile card view on mobile */
+        .mobile-card-view {
+            display: block;
+        }
+
+        .page-title-modern {
+            font-size: 1.5rem;
+        }
+
+        .header-actions {
+            flex-direction: column;
+            width: 100%;
+            padding: 0 15px;
+        }
+
+        .header-tab-btn,
+        .btn-add-new {
+            width: 100%;
+            text-align: center;
+        }
+
+        .stat-card-modern {
+            padding: 15px;
+        }
+
+        .stat-icon {
+            font-size: 2rem;
+        }
+
+        .stat-number {
+            font-size: 1.5rem;
+        }
+
+        .student-info-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .pagination-modern {
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .page-link-modern {
+            padding: 6px 12px;
+            font-size: 0.875rem;
+        }
+    }
+
+    @@media (max-width: 576px) {
+        .student-card-footer {
+            flex-wrap: wrap;
+        }
+
+        .btn-action-card {
+            min-width: 40px;
+        }
+    }
+</style>
+
+@section Scripts {
+    <script>
+        function submitPageForm(page) {
+            // Set the page value in the hidden field
+            document.getElementById('pageInput').value = page;
+            // Submit the form
+            document.getElementById('filterForm').submit();
+        }
+
+        function submitFilterForm() {
+            // Reset to page 1 when filtering
+            document.getElementById('pageInput').value = 1;
+            // Submit the form
+            document.getElementById('filterForm').submit();
+        }
+
+        function sortTable(column) {
+            const sortByInput = document.getElementById('sortByInput');
+            const sortDescInput = document.getElementById('sortDescInput');
+            const currentSort = sortByInput.value;
+            const currentDesc = sortDescInput.value === 'true';
+
+            // If clicking the same column, toggle sort direction
+            if (currentSort === column) {
+                sortDescInput.value = currentDesc ? 'false' : 'true';
+            } else {
+                // New column, default to ascending
+                sortByInput.value = column;
+                sortDescInput.value = 'false';
+            }
+
+            // Reset to page 1 and submit
+            document.getElementById('pageInput').value = 1;
+            document.getElementById('filterForm').submit();
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Auto-submit form when dropdown filters change
+            const filterElements = document.querySelectorAll('#levelId, #gradeId, #inactiveReason');
+            const searchInput = document.getElementById('searchText');
+
+            // Handle dropdown changes (immediate)
+            filterElements.forEach(function(element) {
+                element.addEventListener('change', function() {
+                    submitFilterForm();
+                });
+            });
+
+            // Allow Enter key to submit search
+            if (searchInput) {
+                searchInput.addEventListener('keypress', function(e) {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        submitFilterForm();
+                    }
+                });
+            }
+
+            // Add click handlers to sortable table headers
+            const sortableHeaders = document.querySelectorAll('.sortable');
+            sortableHeaders.forEach(function(header) {
+                header.style.cursor = 'pointer';
+                header.addEventListener('click', function() {
+                    const sortColumn = this.getAttribute('data-sort');
+                    sortTable(sortColumn);
+                });
+            });
+        });
+    </script>
+}

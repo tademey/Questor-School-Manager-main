@@ -1,0 +1,179 @@
+@model FeeManagerApplication.Examinations.DTOs.StudentTermReportDTO
+@{
+    ViewData["Title"] = $"Report Card — {Model.StudentName}";
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2><i class="fas fa-file-alt me-2"></i>Report Card</h2>
+            <p class="text-muted mb-0">@Model.StudentName &nbsp;|&nbsp; @Model.GradeName &nbsp;|&nbsp; @Model.TermName (@Model.AcademicYearName)</p>
+        </div>
+        <div>
+            <a asp-action="Download" asp-route-studentId="@Model.StudentId" asp-route-termId="@Model.TermId"
+               class="btn btn-danger me-1" target="_blank">
+                <i class="fas fa-file-pdf me-1"></i> Download PDF
+            </a>
+            <a asp-action="SetRemarks" asp-route-studentId="@Model.StudentId" asp-route-termId="@Model.TermId"
+               class="btn btn-outline-primary me-1">
+                <i class="fas fa-comment me-1"></i> Edit Remarks
+            </a>
+            @if (!Model.IsFinalized)
+            {
+                <form asp-action="Finalize" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="studentId" value="@Model.StudentId" />
+                    <input type="hidden" name="termId" value="@Model.TermId" />
+                    <button type="submit" class="btn btn-success"
+                            onclick="return confirm('Finalize this report? This will mark it as official.')">
+                        <i class="fas fa-check me-1"></i> Finalize
+                    </button>
+                </form>
+            }
+            else
+            {
+                <form asp-action="Unfinalize" method="post" class="d-inline">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="studentId" value="@Model.StudentId" />
+                    <input type="hidden" name="termId" value="@Model.TermId" />
+                    <button type="submit" class="btn btn-outline-warning">
+                        <i class="fas fa-undo me-1"></i> Unfinalize
+                    </button>
+                </form>
+            }
+        </div>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-dismissible fade show">@TempData["Success"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+    @if (TempData["Error"] != null)
+    {
+        <div class="alert alert-danger alert-dismissible fade show">@TempData["Error"]
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    }
+
+    <!-- Summary cards -->
+    <div class="row mb-4">
+        <div class="col-md-2">
+            <div class="card text-center bg-primary text-white shadow-sm">
+                <div class="card-body py-3">
+                    <div class="fs-4 fw-bold">@Model.TotalAggregate.ToString("0.00")</div>
+                    <div class="small">Total Aggregate</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card text-center bg-info text-white shadow-sm">
+                <div class="card-body py-3">
+                    <div class="fs-4 fw-bold">@(Model.AverageScore?.ToString("0.00") ?? "—")</div>
+                    <div class="small">Average</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card text-center bg-secondary text-white shadow-sm">
+                <div class="card-body py-3">
+                    <div class="fs-4 fw-bold">@(Model.OverallPosition.HasValue ? $"{Model.OverallPosition} / {Model.ClassSize}" : "—")</div>
+                    <div class="small">Position</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card text-center shadow-sm">
+                <div class="card-body py-3">
+                    <div class="fs-4 fw-bold">@Model.AttendanceDaysPresent / @Model.AttendanceDaysTotal</div>
+                    <div class="small text-muted">Attendance</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            @{
+                var promoClass = Model.PromotionStatus switch { 1 => "success", 2 => "danger", _ => "secondary" };
+            }
+            <div class="card text-center bg-@promoClass text-white shadow-sm">
+                <div class="card-body py-3">
+                    <div class="fs-5 fw-bold">@(Model.PromotionStatusName ?? "Pending")</div>
+                    <div class="small">Promotion</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-2">
+            <div class="card text-center shadow-sm">
+                <div class="card-body py-3">
+                    @if (Model.IsFinalized)
+                    {
+                        <span class="badge bg-success fs-6">Finalized</span>
+                    }
+                    else if (Model.IsGenerated)
+                    {
+                        <span class="badge bg-warning text-dark fs-6">Draft</span>
+                    }
+                    <div class="small text-muted mt-1">Status</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Subject results -->
+    <div class="card shadow-sm mb-4">
+        <div class="card-header fw-bold">Subject Results</div>
+        <div class="card-body p-0">
+            <table class="table table-hover mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>#</th>
+                        <th>Subject</th>
+                        <th class="text-center">Class Score</th>
+                        <th class="text-center">Exam Score</th>
+                        <th class="text-center">Total</th>
+                        <th class="text-center">Grade</th>
+                        <th>Remarks</th>
+                        <th class="text-center">Pos.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{int idx = 1;}
+                    @foreach (var line in Model.SubjectLines.OrderBy(l => l.SortOrder))
+                    {
+                        <tr>
+                            <td class="text-muted">@(idx++)</td>
+                            <td>@line.SubjectName</td>
+                            <td class="text-center">@(line.ClassScore?.ToString("0.0") ?? "—")</td>
+                            <td class="text-center">@(line.ExamScore?.ToString("0.0") ?? "—")</td>
+                            <td class="text-center fw-bold">@(line.Total?.ToString("0.0") ?? "—")</td>
+                            <td class="text-center"><span class="badge bg-primary">@(line.GradeLetter ?? "—")</span></td>
+                            <td class="text-muted small">@(line.GradeRemarks ?? "")</td>
+                            <td class="text-center">@(line.SubjectPosition?.ToString() ?? "—")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Remarks -->
+    <div class="card shadow-sm">
+        <div class="card-header fw-bold">Remarks</div>
+        <div class="card-body">
+            <dl class="row mb-0">
+                <dt class="col-sm-3">Conduct / Behaviour</dt>
+                <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.ConductRemark) ? "—" : Model.ConductRemark)</dd>
+
+                <dt class="col-sm-3">Class Teacher</dt>
+                <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.TeacherRemark) ? "—" : Model.TeacherRemark)</dd>
+
+                <dt class="col-sm-3">Head Teacher</dt>
+                <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.HeadTeacherRemark) ? "—" : Model.HeadTeacherRemark)</dd>
+
+                @if (Model.NextTermResumptionDate.HasValue)
+                {
+                    <dt class="col-sm-3">Next Term Resumes</dt>
+                    <dd class="col-sm-9">@Model.NextTermResumptionDate.Value.ToString("dddd, dd MMMM yyyy")</dd>
+                }
+            </dl>
+        </div>
+    </div>
+</div>
